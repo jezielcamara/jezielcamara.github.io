@@ -223,7 +223,8 @@
       --panel: 374px;
     }
     #workspace { width: 100%; padding: 0; min-height: calc(100vh - 65px); }
-    header { background: #fffdf9; }
+    header { position:sticky; top:0; z-index:20; background:#fffdf9; }
+    .skip { z-index:21; }
     .topbar { grid-template-columns: 1fr auto; }
     .topbar .site-nav { align-items: center; }
     .site-nav a, .footer-links a { display: inline-flex; align-items: center; text-decoration: none; }
@@ -2065,6 +2066,7 @@ let mapReady = false;
 let mapEngine;
 let routeLayer;
 let markers = [];
+let lastAnimatedRoute;
 const defaultCenter = [14.525,121.018];
 
 function mapStops() {
@@ -2129,6 +2131,19 @@ function renderMapRoutes() {
       type:'Feature',properties:{delay},geometry:{type:'LineString',coordinates:path.map(([lat,lng]) => [lng,lat])}
     }))
   });
+  const activeRoute = lines.find(line => line.active)?.route;
+  if (activeRoute !== lastAnimatedRoute) {
+    lastAnimatedRoute = activeRoute;
+    if (activeRoute && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      map.setPaintProperty('fuelroute-active','line-opacity-transition',{duration:0,delay:0});
+      map.setPaintProperty('fuelroute-active','line-opacity',.25);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (mapEngine !== 'vector' || lastAnimatedRoute !== activeRoute) return;
+        map.setPaintProperty('fuelroute-active','line-opacity-transition',{duration:300,delay:0});
+        map.setPaintProperty('fuelroute-active','line-opacity',1);
+      }));
+    } else map.setPaintProperty('fuelroute-active','line-opacity',1);
+  }
   markers.forEach(marker => marker.remove());
   markers = stops.map(stop => new maplibregl.Marker({element:markerNode(stop)})
     .setLngLat([stop.point[1],stop.point[0]]).addTo(map));
