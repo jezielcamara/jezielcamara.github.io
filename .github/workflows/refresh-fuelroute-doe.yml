@@ -1,0 +1,33 @@
+name: Refresh FuelRoute DOE prices
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: fuelroute-doe-prices
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pdfplumber==0.11.8' 'beautifulsoup4==4.14.3'
+      - run: python fuelroute-doe.py
+      - name: Publish a verified update
+        run: |
+          if git diff --quiet -- fuel-prices.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add fuel-prices.json
+          git commit -m 'Refresh verified DOE NCR fuel prices'
+          git pull --rebase
+          git push
