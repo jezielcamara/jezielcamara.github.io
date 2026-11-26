@@ -1526,16 +1526,22 @@ function renderStops(stops) {
 
 function initPlaceInteraction() {
   fields.forEach(field => {
+    const input = $(field);
     const list = $(field + '-options');
     const state = searchState[field];
+    input.addEventListener('input',() => scheduleSuggestions(field));
+    input.addEventListener('focus',() => {
+      if (!pins[field]) scheduleSuggestions(field,false);
+    });
     list.addEventListener('pointerdown',() => { state.choosing = true; });
     list.addEventListener('pointerup',() => { state.choosing = false; });
     list.addEventListener('pointercancel',() => { state.choosing = false; });
-    $(field).addEventListener('keydown',event => {
+    input.addEventListener('keydown',event => {
       if (event.key === 'Tab') closeSuggestions(field);
+      else handleSearchKeys(event,field);
     });
     document.addEventListener('pointerdown',event => {
-      if (!$(field).closest('.search-wrapper').contains(event.target)) {
+      if (!input.closest('.search-wrapper').contains(event.target)) {
         state.choosing = false;
         clearTimeout(state.timer);
         state.controller?.abort();
