@@ -105,38 +105,54 @@ def read_prices(tables):
     return prices
 
 
+def parse_report(link):
+    with pdfplumber.open(io.BytesIO(fetch(link))) as pdf:
+        header = (pdf.pages[0].extract_text() or "")[:1000]
+        if "NCR" not in header.upper():
+            raise ValueError("Expected an NCR report")
+        start, end = period(header)
+        prices = read_prices([table for page in pdf.pages for table in page.extract_tables()])
+    return start, end, prices
+
+
 def main():
     output = Path("fuel-prices.json")
     previous = json.loads(output.read_text(encoding="utf-8"))
     html = BeautifulSoup(fetch(INDEX), "html.parser")
-    links = []
+    links = {}
     for anchor in html.select("a[href]"):
         link = urljoin(INDEX, anchor["href"])
-        if urlsplit(link).hostname in HOSTS and urlsplit(link).path.lower().endswith(".pdf"):
-            links.append(link)
-    errors = []
-    verify_existing = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-    for link in list(dict.fromkeys(links))[:4]:
-        if link == previous["source"] and not verify_existing:
+        if urlsplit(link).hostname not in HOSTS or not urlsplit(link).path.lower().endswith(".pdf"):
+            continue
+        year = dt.date.today().year
+        for candidate_year in (year, year - 1):
+            try:
+                _, end = period(f"{anchor.get_text(' ', strip=True)} {candidate_year}")
+            except ValueError:
+                continue
+            links[link] = end
             break
+        if len(links) >= 12:
+            break
+    if not links:
+        raise RuntimeError("Kept the last verified report. DOE report dates could not be read.")
+    verify_existing = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    if verify_existing:
+        _, end, prices = parse_report(previous["source"])
+        if end != previous["to"]:
+            raise ValueError("The published report date does not match its source")
+        for area, grades in previous["areas"].items():
+            for grade, value in grades.items():
+                if prices.get(area, {}).get(grade) != value:
+                    raise ValueError(f"Verified snapshot differs from source: {area}, {grade}")
+        print(f"Existing report verified against the PDF: {len(prices)} cities")
+    newest = [(link, end) for link, end in links.items() if end > previous["to"]]
+    errors = []
+    for link, listed_end in sorted(newest, key=lambda row: row[1], reverse=True)[:3]:
         try:
-            with pdfplumber.open(io.BytesIO(fetch(link))) as pdf:
-                header = (pdf.pages[0].extract_text() or "")[:1000]
-                if "NCR" not in header.upper():
-                    raise ValueError("Expected an NCR report")
-                start, end = period(header)
-                if end < previous["to"] or end == previous["to"] and not verify_existing:
-                    print("No newer report in the DOE index")
-                    return
-                tables = [table for page in pdf.pages for table in page.extract_tables()]
-                prices = read_prices(tables)
-                if end == previous["to"]:
-                    for area, grades in previous["areas"].items():
-                        for grade, value in grades.items():
-                            if prices.get(area, {}).get(grade) != value:
-                                raise ValueError(f"Verified snapshot differs from source: {area}, {grade}")
-                    print(f"Existing report verified against the PDF: {len(prices)} cities")
-                    return
+            start, end, prices = parse_report(link)
+            if end != listed_end:
+                raise ValueError("The listed report date does not match its PDF")
         except (ValueError, OSError) as error:
             errors.append(str(error))
             continue
@@ -144,8 +160,8 @@ def main():
         output.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Validated report ending {end}: {len(prices)} cities")
         return
-    if errors or not links:
-        raise RuntimeError("Kept the last verified report. " + "; ".join(errors or ["DOE PDF links unavailable"]))
+    if errors:
+        raise RuntimeError("Kept the last verified report. " + "; ".join(errors))
     print("No newer report in the DOE index")
 
 
