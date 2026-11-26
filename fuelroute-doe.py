@@ -60,6 +60,7 @@ def clean(value):
 def recognized_area(raw):
     text = clean(raw).casefold()
     text = text.replace("paranaque", "parañaque").replace("las pinas", "las piñas")
+    text = re.sub(r"\s+(?:ron\s*\d+|diesel(?: plus)?|kerosene)$", "", text)
     for name in AREAS:
         if text == name.casefold() or text == name.casefold() + " city" or text == "city of " + name.casefold():
             return name if name == "Pateros" else name + " City"
@@ -79,19 +80,30 @@ def read_prices(tables):
             if overall is not None and common is not None:
                 indexes = overall, common
                 continue
-            if indexes is None:
-                continue
             if row:
-                area = recognized_area(row[0]) or area
-            grade = next((value for value in upper[:3] if value in GRADES), None)
-            if not area or not grade or len(row) <= max(indexes):
+                area = next((name for value in row[:2] if (name := recognized_area(value))), area)
+            grade = next((grade for grade in GRADES if any(value == grade or value.endswith(" " + grade) for value in upper[:3])), None)
+            if not area or not grade:
                 continue
-            low_column, common_column = indexes
-            values = re.findall(NUMBER, " ".join(row[low_column:common_column]))
+            if indexes is not None and len(row) > max(indexes):
+                low_column, common_column = indexes
+                values = re.findall(NUMBER, " ".join(row[low_column:common_column]))
+                common_text = row[common_column]
+            else:
+                values, common_text = [], ""
+            if not values:
+                # A continued table can start below the column titles on a new page.
+                tail = [value for value in row[-5:] if value]
+                range_pattern = rf"^({NUMBER})\s*[-—–]\s*({NUMBER})$"
+                for i in range(len(tail) - 1, -1, -1):
+                    if match := re.fullmatch(range_pattern, tail[i]):
+                        values = list(match.groups())
+                        common_text = tail[i + 1] if i + 1 < len(tail) else ""
+                        break
             if not 1 <= len(values) <= 2:
                 continue
             low, high = float(values[0]), float(values[-1])
-            typical = re.fullmatch(NUMBER, row[common_column])
+            typical = re.fullmatch(NUMBER, common_text)
             typical = float(typical[0]) if typical else None
             if not 5 <= low <= high <= 250 or typical is not None and not low <= typical <= high:
                 raise ValueError("Conflicting or out-of-range pump prices")
