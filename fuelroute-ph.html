@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -210,10 +212,104 @@
     @media (max-width:680px) {
       .route-button { grid-template-columns: minmax(0,1fr) 57px 46px 74px; }
     }
+      :root {
+      --canvas: #f5f7f8;
+      --wash: #eef3f3;
+      --ink: #193235;
+      --quiet: #496160;
+      --navy: #214d48;
+      --teal: #22685d;
+      --blue: #285e59;
+      --panel: 374px;
+    }
+    #workspace { width: 100%; padding: 0; min-height: calc(100vh - 65px); }
+    .topbar { min-height: 65px; }
+    .topbar .site-nav { gap: 18px; }
+    .topbar .site-nav button { min-height: 50px; }
+    #planner { position: relative; min-height: 530px; height: calc(100dvh - 65px); isolation: isolate; }
+    #planner .layout { display: contents; }
+    #planner .result-column { display: contents; }
+    #planner .map-card, #planner .map-frame { position: absolute; inset: 0; height: auto; border-radius: 0; }
+    #planner .map-card { z-index: 0; background: #e5ecec; }
+    #planner .map-tools { top: 18px; right: 18px; border-radius: 13px; box-shadow: 0 3px 18px #19323523; }
+    #planner .map-legend { left: calc(var(--panel) + 32px); bottom: 41px; }
+    #planner .map-attribution { max-width: calc(100% - 16px); white-space: normal; text-align: right; }
+    #planner .map-foot { position: absolute; left: calc(var(--panel) + 32px); right: 16px; bottom: 9px; width: fit-content; max-width: min(660px, calc(100% - var(--panel) - 48px)); z-index: 502; min-height: 0; padding: 4px 9px; border-radius: 6px; background: #fffef7ed; }
+    #planner .map-foot:empty { display: none; }
+    #planner #trip-panel { position: absolute; left: 16px; top: 16px; bottom: auto; z-index: 503; width: var(--panel); max-height: calc(100% - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 12px 42px #19323530; }
+    #planner .form { overflow: auto; overscroll-behavior: contain; padding: 0 20px 14px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px 20px; }
+    .panel-head h1 { font-size: clamp(1.65rem, 2vw, 2rem); letter-spacing: -.05em; line-height: 1.1; }
+    #toggle-panel { padding-inline: 10px; }
+    .panel-actions { position: sticky; bottom: -14px; margin: 8px -2px 0; padding: 7px 2px 12px; background: #fff; z-index: 2; }
+    #planner .panel-actions .primary { margin-top: 0; }
+    #planner .form-status { margin-top: 5px; }
+    .form-secondary { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+    .form-secondary .text-btn { padding-inline: 0; }
+    .mode { margin-bottom: 12px; border: 0; border-radius: 9px; background: #f1f5f5; padding: 3px; }
+    .mode button { border-radius: 7px; min-height: 38px; border: 0; }
+    .mode button[aria-pressed="true"] { background: white; box-shadow: 0 1px 6px #19323515; color: #164e45; }
+    #planner .group { gap: 9px; }
+    #planner .search-wrapper > label { display: flex; align-items: center; gap: 7px; }
+    .field-letter { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #e3efed; color: #1c5d52; font-size: .8rem; }
+    .suggestions { max-height: min(220px, 39dvh); overflow: auto; background: #f1f5f5; }
+    .suggestions li:active { background: #c9e5df; }
+    .search-note { font-size: .8rem; min-height: 0; }
+    .pricing { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: #edf5f3; }
+    .price-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .price-meta strong { font-size: .875rem; }
+    .price-meta .text-btn { min-height: 38px; padding-inline: 4px; }
+    .pricing .small { overflow-wrap: anywhere; }
+    #price-source { display: inline-block; margin-top: 3px; font-size: .78rem; }
+    .trip-settings { margin-top: 9px; border-top-color: #dae7e4; }
+    .advanced-fields { padding-bottom: 7px; }
+    .vehicle-head { margin-top: 2px; }
+    .vehicle-head small { display: block; margin-top: 4px; }
+    .vehicle-head button { width: 100%; text-align: left; min-height: 44px; }
+    .vehicle-pick { display: grid; text-align: left; background: var(--wash); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 11px; }
+    .vehicle-pick:hover { background: #dbece8; }
+    #vehicle-options { max-height: 26dvh; overflow: auto; }
+    #planner #results { position: absolute; z-index: 502; top: 17px; right: 77px; width: min(410px, calc(100% - var(--panel) - 112px)); max-height: calc(100% - 85px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; border-radius: 17px; background: #fff; box-shadow: 0 10px 30px #19323523; }
+    #planner #result-title { font-size: 1.12rem; }
+    .summary { margin: 8px 0 4px; padding: 10px 0; grid-template-columns: 1fr 1fr; background: #ebf4f2; }
+    .summary > div { padding: 4px 13px; }
+    .summary > div:nth-child(3) { border: 0; }
+    .summary dd { font-size: clamp(1.2rem, 2vw, 1.65rem); }
+    #planner .route-table { margin-top: 9px; }
+    #planner .route-table summary { min-height: 38px; }
+    #planner .route-button { grid-template-columns: minmax(0,1fr) 61px 54px 78px; gap: 4px; padding-inline: 5px; font-size: .8rem; }
+    #planner .lower-actions { margin-top: 4px; gap: 5px; }
+    .view-history #workspace { width: min(1100px, calc(100% - 38px)); margin-inline: auto; padding-block: 30px; }
+    dialog { max-height: 91dvh; }
+    #vehicle-options { border: 0; padding: 0; margin: 0; min-width: 0; }
+    #vehicle-options .check { margin: 3px 0; }
+    @media (max-width: 1080px) { :root { --panel: 346px; } }
+    @media (max-width: 760px) {
+      .topbar { min-height: 56px; }
+      .topbar .site-nav button { min-height: 44px; }
+      #planner { height: calc(100dvh - 56px); min-height: 400px; }
+      #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 56%; border-radius: 19px; }
+      .panel-head { padding: 5px 12px 3px 13px; }
+      .panel-head h1 { font-size: 1.35rem; }
+      #planner .form { padding: 0 13px 10px; }
+      .panel-actions { bottom: -10px; padding-bottom: 9px; }
+      #planner .map-tools { top: 8px; right: 8px; }
+      #planner .map-attribution { top: 1px; bottom: auto; left: 0; right: auto; font-size: .64rem; }
+      #planner .map-legend { top: 30px; left: 9px; bottom: auto; }
+      #planner .map-foot { top: 29px; bottom: auto; left: 9px; right: 59px; max-width: calc(100% - 69px); font-size: .74rem; }
+      #planner .map-legend:not([hidden]) + .map-foot { top: 62px; }
+      #planner #results { top: auto; left: 9px; right: 9px; bottom: 66px; width: auto; max-height: 54%; }
+      #planner:not(.panel-collapsed) #results { display: none; }
+      #planner #results .summary { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      #planner #results .summary > div { padding-inline: 6px; }
+      #planner #results .summary dd { font-size: clamp(1rem, 5vw, 1.5rem); }
+      #planner #results .summary dt { font-size: .7rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
   </style>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to planner</a>
+<body data-release="map-planner">
+  <a class="skip" href="#planner-title">Skip to planner</a>
   <header>
     <div class="wrap topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>FuelRoute <b>PH</b></span></div>
@@ -225,15 +321,15 @@
     </div>
   </header>
 
-  <main class="wrap" id="main">
+  <main class="wrap" id="workspace">
     <section id="planner" aria-labelledby="planner-title">
-      <div class="intro">
-        <div><h1 id="planner-title" tabindex="-1">Plan your drive</h1><p>Estimate how much fuel you’ll need and what it could cost.</p></div>
-        <button type="button" id="example" class="text-btn">Try an example</button>
-      </div>
       <div class="layout">
-        <form id="trip-form" class="surface form">
-          <h2 class="form-heading">Your trip</h2>
+        <aside id="trip-panel" aria-labelledby="planner-title">
+          <div class="panel-head">
+            <h1 id="planner-title" tabindex="-1">Plan your drive</h1>
+            <button type="button" class="text-btn" id="toggle-panel" aria-controls="trip-form" aria-expanded="true">Hide planner</button>
+          </div>
+          <form id="trip-form" class="form">
           <div class="mode" aria-label="Where to get the trip stops">
             <button type="button" data-mode="link" aria-pressed="false">Google Maps link</button>
             <button type="button" data-mode="manual" aria-pressed="true">Enter places</button>
@@ -251,13 +347,13 @@
           </div>
           <div id="from-manual" class="group">
             <div class="search-wrapper">
-              <label for="origin">Origin</label>
+              <label for="origin"><span class="field-letter" aria-hidden="true">A</span>Origin</label>
               <input id="origin" type="text" maxlength="160" placeholder="Starting point" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options">
               <ul id="origin-options" class="suggestions" role="listbox" aria-label="Origin suggestions" hidden></ul>
               <p class="small search-note" id="origin-note" role="status" hidden></p>
             </div>
             <div class="search-wrapper">
-              <label for="destination">Destination</label>
+              <label for="destination"><span class="field-letter" aria-hidden="true">B</span>Destination</label>
               <input id="destination" type="text" maxlength="160" placeholder="Where you’re going" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options">
               <ul id="destination-options" class="suggestions" role="listbox" aria-label="Destination suggestions" hidden></ul>
               <p class="small search-note" id="destination-note" role="status" hidden></p>
@@ -266,48 +362,60 @@
           </div>
           <hr class="fields-divider">
           <div class="group">
+            <div class="vehicle-head">
+              <label for="vehicle">Vehicle</label>
+              <button type="button" id="vehicle" class="btn" aria-haspopup="dialog">2016 Toyota Innova Diesel</button>
+              <small class="small" id="vehicle-source"></small>
+            </div>
             <label>Departure<select id="departure-mode"><option value="now">Leave now</option><option value="later">Schedule in Philippine time</option></select></label>
             <label id="time-field" hidden>Departure date and time (PHT)<input id="departure" type="datetime-local"></label>
-            <div class="split">
-              <label>Vehicle<select id="vehicle"><option value="diesel">2016 Toyota Innova Diesel</option><option value="gasoline">Gasoline vehicle</option></select></label>
-              <label>Fuel price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" type="number" inputmode="decimal" min=".01" max="9999" step=".01" value="85" required><span aria-hidden="true">₱/L</span></span></label>
-            </div>
           </div>
-          <button class="btn primary" id="calculate" type="submit">Calculate routes</button>
-          <p id="status" class="form-status" role="status"></p>
-          <details>
-            <summary>Trip options</summary>
+          <section class="pricing" aria-label="DOE fuel prices">
+            <div class="price-meta">
+              <strong>DOE fuel prices</strong>
+              <button class="text-btn" type="button" id="refresh-prices">Refresh prices</button>
+            </div>
             <div class="group">
-              <label>People and luggage (kg)<input type="number" id="load" min="0" max="3000" value="75" required></label>
+              <div class="split">
+                <label>Refuel in<select id="fuel-area"><option value="">Select area</option></select></label>
+                <label>Fuel grade<select id="fuel-grade"></select></label>
+              </div>
+              <p class="small" id="doe-status" role="status"></p>
+              <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
+              <p class="small" id="price-update" role="status"></p>
+              <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
+              <button type="button" class="text-btn" id="use-doe-price" hidden>Use DOE price</button>
+            </div>
+          </section>
+          <details class="trip-settings">
+            <summary>Passengers and trip options</summary>
+            <div class="group">
+              <div class="split">
+                <label>People, including driver<select id="passengers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+                <label>Luggage<select id="luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></label>
+              </div>
               <label class="check"><input type="checkbox" id="ac" checked>Air conditioning</label>
-              <details><summary>Vehicle and stop settings</summary><div class="split group" id="profile-fields">
-<label>Curb mass (kg)<input id="mass" type="number" min="500" max="5000" step="any" required></label>
-<label>Idle (L/h)<input id="idle" type="number" min=".01" max="8" step="any" required></label>
-<label>Drag area (m²)<input id="drag" type="number" min=".1" max="5" step="any" required></label>
-<label>Rolling coefficient<input id="rolling" type="number" min=".001" max=".2" step="any" required></label>
-<label>Wheel efficiency<input id="efficiency" type="number" min=".05" max=".8" step="any" required></label>
-<label>Accessory efficiency<input id="auxiliary" type="number" min=".05" max=".8" step="any" required></label>
-<label>A/C power (kW)<input id="ac-power" type="number" min="0" max="8" step="any" value="1" required></label>
-<label>Urban cruise (km/h)<input id="urban" type="number" min="5" max="80" value="30" required></label>
-<label>Potential stops/h<input id="stops" type="number" min="0" max="180" value="15" required></label>
-<label>Seconds/stop<input id="dwell" type="number" min="1" max="180" value="20" required></label>
-</div></details><a class="small" href="https://doe.gov.ph/prices/fuels" target="_blank" rel="noopener noreferrer">DOE fuel price reports</a>
+              <label class="check"><input type="checkbox" id="avoid">Avoid toll roads when available</label>
+              <details>
+                <summary>Advanced</summary>
+                <div class="advanced-fields">
+                  <label>Exact load, including people and luggage (kg)<input type="number" id="load" min="0" max="3000" inputmode="decimal" placeholder="Use people and luggage choices"></label>
+                </div>
+              </details>
             </div>
           </details>
-          <details>
-            <summary>Traffic settings</summary>
-            <div class="group">
-              <p class="small" id="connection-state"></p>
-              <label>TomTom API key<input id="key" type="password" autocomplete="off" maxlength="256"></label>
-              <p class="small">Your browser keeps the key for this session. <a href="https://developer.tomtom.com/" target="_blank" rel="noopener noreferrer">Get a key</a></p>
-              <label class="check"><input type="checkbox" id="avoid">Avoid toll roads with TomTom</label>
-            </div>
-          </details>
-        </form>
+          <div class="form-secondary"><button type="button" id="example" class="text-btn">Try an example</button></div>
+          <div class="panel-actions">
+            <button class="btn primary" id="calculate" type="submit">Calculate routes</button>
+            <p id="status" class="form-status" role="status"></p>
+          </div>
+          </form>
+        </aside>
 
         <div class="result-column">
           <section class="surface map-card" aria-labelledby="map-title">
-            <div class="map-head"><h2 id="map-title">Route map</h2><span class="small" id="map-context">Metro Manila</span></div>
+            <h2 class="sr-only" id="map-title">Route map</h2>
+            <span class="sr-only" id="map-context">Metro Manila</span>
             <div class="map-frame" id="map-frame">
               <p id="map-loading" class="small">Loading Metro Manila map…</p>
               <iframe id="map-fallback" title="OpenStreetMap map" loading="lazy" hidden></iframe>
@@ -323,20 +431,18 @@
               </div>
               <span class="map-attribution" id="map-credit" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> contributors</span>
             </div>
-            <p class="map-foot small" id="map-foot" aria-live="polite">Your route and fuel estimate will appear here.</p>
+            <p class="map-foot small" id="map-foot" aria-live="polite"></p>
           </section>
           <section id="results" aria-labelledby="result-title" hidden>
-            <h2 id="result-title" class="sr-only" tabindex="-1">Trip estimate</h2>
+            <h2 id="result-title" tabindex="-1">Trip estimate</h2>
             <dl id="metrics" class="summary" aria-label="Selected route figures">
               <div><dt>Fuel cost</dt><dd id="fuel-cost"></dd></div>
               <div><dt>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
               <div><dt>Drive time</dt><dd><span id="drive-time"></span></dd></div>
               <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
-            <section class="route-table" aria-labelledby="compare-title">
-              <div class="route-title"><h2 id="compare-title">Compare routes</h2><p class="small" id="result-source"></p></div>
-              <div id="route-choices" aria-label="Choose a route"></div>
-            </section>
+            <p class="small" id="result-source" role="status"></p>
+            <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
             <div class="lower-actions">
               <button class="btn" type="button" id="log">Log measured fuel</button>
               <button class="text-btn" type="button" id="toggle-toll" aria-expanded="false" aria-controls="toll-entry">Add toll amount</button>
@@ -376,10 +482,41 @@
         <button class="text-btn" type="button" data-info="About">About</button>
         <button class="text-btn" type="button" data-info="Privacy">Privacy</button>
         <button class="text-btn" type="button" data-info="Terms">Terms</button>
+        <button class="text-btn" type="button" id="report">Report a problem</button>
+        <button class="text-btn" type="button" data-info="Donate">Donate</button>
       </div>
     </div>
   </footer>
 
+  <dialog id="vehicle-dialog" aria-labelledby="vehicle-title">
+    <div class="dialog-head"><h2 id="vehicle-title">Choose your vehicle</h2><button type="button" class="text-btn" data-close="vehicle-dialog">Close</button></div>
+    <div class="group">
+      <label>Search make, model or year<input type="search" id="vehicle-search" placeholder="Try Innova or Vios" autocomplete="off"></label>
+      <div id="vehicle-options" class="group"></div>
+      <p id="vehicle-no-results" class="small" hidden>Use Add my car for a model or year outside this catalog.</p>
+    </div>
+    <details id="custom-car"><summary>Add my car</summary>
+      <form id="custom-car-form" class="group">
+        <label>Vehicle name<input id="custom-car-name" maxlength="65" required placeholder="Make, model and year"></label>
+        <label>Fuel type<select id="custom-fuel"><option value="gasoline">Gasoline</option><option value="diesel">Diesel</option></select></label>
+        <label>Average fuel economy (km/L)<input id="custom-economy" type="number" min="1" max="100" step=".1" required placeholder="From your dashboard"></label>
+        <div class="split">
+          <label>City km/L (optional)<input id="custom-city" type="number" min="1" max="100" step=".1"></label>
+          <label>Highway km/L (optional)<input id="custom-highway" type="number" min="1" max="100" step=".1"></label>
+        </div>
+        <button class="btn primary" type="submit">Use this car</button>
+      </form>
+    </details>
+  </dialog>
+  <dialog id="report-dialog" aria-labelledby="report-title">
+    <form id="report-form" class="group">
+      <div class="dialog-head"><h2 id="report-title">Report a problem</h2><button type="button" class="text-btn" data-close="report-dialog">Close</button></div>
+      <label>What went wrong?<select id="report-category"><option value="location">Location search or pin</option><option value="route">Route or traffic</option><option value="price">Fuel price</option><option value="estimate">Fuel estimate</option><option value="display">Display or controls</option></select></label>
+      <p class="small">Sends the issue category and app version.</p>
+      <button class="btn primary" type="submit">Send report</button>
+      <p class="small" id="report-status" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="info-dialog" aria-labelledby="info-title">
     <div class="dialog-head"><h2 id="info-title"></h2><button class="text-btn" type="button" aria-label="Close information" data-close="info-dialog">Close</button></div>
     <div id="info-copy" class="dialog-body"></div>
@@ -389,6 +526,8 @@
       <div class="dialog-head"><div><h2 id="log-title">Log measured fuel</h2><p class="small" id="log-label"></p></div><button class="text-btn" type="button" data-close="log-dialog">Close</button></div>
       <div class="group">
         <label>Measured fuel (L)<input id="actual" type="number" inputmode="decimal" min=".01" max="10000" step=".01" required></label>
+        <label class="check" id="share-trip-choice" hidden><input type="checkbox" id="share-trip">Share fuel measurements to improve estimates</label>
+        <p class="small" id="share-trip-detail" hidden>Shares distance band, fuel used, fuel estimate, vehicle category, traffic source and model version.</p>
         <label>Trip date (PHT)<input id="trip-date" type="date" required></label>
         <p class="small" id="log-status" role="status"></p>
       </div>
@@ -410,6 +549,328 @@ function item(tag, content, className) {
 
 
 const make = item;
+
+const apiOrigin = 'https://fuelroute-maps-link.camarajeziel.workers.dev';
+
+const fuelFeedURL = 'https://raw.githubusercontent.com/jezielcamara/jezielcamara.github.io/main/fuel-prices.json';
+
+const fuelSeed = {
+  "from": "2026-11-17",
+  "to": "2026-11-23",
+  "source": "https://d24qbtp4vooyzi.cloudfront.net/api/media/file/NCR%20Price%20Monitoring%2011172026.pdf?prefix=dev%2Fmedia",
+  "areas": {
+    "Caloocan City": {
+      "RON 97": [
+        67.33,
+        85.1,
+        null
+      ],
+      "RON 95": [
+        63.5,
+        82.3,
+        63.5
+      ],
+      "RON 91": [
+        62.5,
+        76.1,
+        62.5
+      ],
+      "DIESEL": [
+        82,
+        89.3,
+        88.4
+      ],
+      "DIESEL PLUS": [
+        91.8,
+        92.3,
+        91.8
+      ]
+    },
+    "Quezon City": {
+      "RON 97": [
+        69.9,
+        86.8,
+        69.9
+      ],
+      "RON 95": [
+        63.5,
+        84.9,
+        81.3
+      ],
+      "RON 91": [
+        62.5,
+        78.3,
+        63.8
+      ],
+      "DIESEL": [
+        80.8,
+        88.9,
+        83.7
+      ],
+      "DIESEL PLUS": [
+        88.2,
+        92.5,
+        92
+      ]
+    },
+    "Manila City": {
+      "RON 97": [
+        68.99,
+        90,
+        69
+      ],
+      "RON 95": [
+        63.9,
+        82.6,
+        82.6
+      ],
+      "RON 91": [
+        62.9,
+        77.7,
+        68
+      ],
+      "DIESEL": [
+        82.1,
+        89.4,
+        86.4
+      ],
+      "DIESEL PLUS": [
+        85.85,
+        95.1,
+        89.4
+      ]
+    },
+    "Pasig City": {
+      "RON 97": [
+        69.9,
+        85,
+        null
+      ],
+      "RON 95": [
+        63.51,
+        80.9,
+        69.9
+      ],
+      "RON 91": [
+        62.5,
+        75,
+        68.9
+      ],
+      "DIESEL": [
+        81.75,
+        89.1,
+        85.8
+      ],
+      "DIESEL PLUS": [
+        81.7,
+        93.1,
+        null
+      ]
+    },
+    "Taguig City": {
+      "RON 97": [
+        80.8,
+        85.3,
+        null
+      ],
+      "RON 95": [
+        68.3,
+        82.7,
+        72.9
+      ],
+      "RON 91": [
+        67.3,
+        76.2,
+        71.9
+      ],
+      "DIESEL": [
+        83.85,
+        88.7,
+        87.5
+      ],
+      "DIESEL PLUS": [
+        88.7,
+        93.4,
+        93.4
+      ]
+    },
+    "Makati City": {
+      "RON 97": [
+        70.5,
+        88,
+        null
+      ],
+      "RON 95": [
+        69.4,
+        81.3,
+        69.5
+      ],
+      "RON 91": [
+        68.1,
+        75.4,
+        68.5
+      ],
+      "DIESEL": [
+        85.4,
+        88.2,
+        86.1
+      ],
+      "DIESEL PLUS": [
+        89.1,
+        93.6,
+        null
+      ]
+    },
+    "Parañaque City": {
+      "RON 97": [
+        71.1,
+        86,
+        null
+      ],
+      "RON 95": [
+        63.5,
+        82.6,
+        71.1
+      ],
+      "RON 91": [
+        62.9,
+        76.8,
+        70.1
+      ],
+      "DIESEL": [
+        83.9,
+        89.7,
+        87.2
+      ],
+      "DIESEL PLUS": [
+        89.1,
+        93.4,
+        92
+      ]
+    },
+    "Muntinlupa City": {
+      "RON 97": [
+        69.55,
+        89.4,
+        null
+      ],
+      "RON 95": [
+        64.9,
+        86.5,
+        null
+      ],
+      "RON 91": [
+        64.3,
+        79,
+        71.6
+      ],
+      "DIESEL": [
+        85.3,
+        89.7,
+        86.8
+      ],
+      "DIESEL PLUS": [
+        89.7,
+        92,
+        92
+      ]
+    },
+    "Pasay City": {
+      "RON 97": [
+        85.9,
+        86.9,
+        null
+      ],
+      "RON 95": [
+        67,
+        83.4,
+        69.1
+      ],
+      "RON 91": [
+        66.36,
+        77.1,
+        68.1
+      ],
+      "DIESEL": [
+        81.59,
+        89.3,
+        85.4
+      ],
+      "DIESEL PLUS": [
+        86.1,
+        95.2,
+        90.6
+      ]
+    },
+    "Marikina City": {
+      "RON 97": [
+        69.4,
+        86.9,
+        null
+      ],
+      "RON 95": [
+        63.5,
+        80.4,
+        63.5
+      ],
+      "RON 91": [
+        62.5,
+        75.7,
+        62.5
+      ],
+      "DIESEL": [
+        80.9,
+        87.6,
+        83.5
+      ],
+      "DIESEL PLUS": [
+        88.3,
+        90.6,
+        90.6
+      ]
+    },
+    "Valenzuela City": {
+      "RON 95": [
+        63.5,
+        79.6,
+        63.5
+      ],
+      "RON 91": [
+        62.5,
+        75.5,
+        62.5
+      ],
+      "DIESEL": [
+        83.7,
+        87.9,
+        null
+      ],
+      "DIESEL PLUS": [
+        91.3,
+        91.3,
+        null
+      ]
+    },
+    "Navotas City": {
+      "RON 95": [
+        72.5,
+        72.5,
+        72.5
+      ],
+      "RON 91": [
+        71.5,
+        71.5,
+        71.5
+      ],
+      "DIESEL": [
+        84.6,
+        84.6,
+        84.6
+      ]
+    }
+  }
+}
+;
 
 const PROFILES = {
   diesel: { mass: 1800, drag: .95, rolling: .011, efficiency: .28, auxiliary: .30, idle: .80, energy: 35.8 },
@@ -546,7 +1007,7 @@ async function request(base, params, provider) {
     return await response.json();
   } catch (error) {
     const status = /^\d{3}$/.test(error.message) ? ' (' + error.message + ')' : '';
-    throw new Error(provider + ' unavailable' + status + '. Check your connection or key and try again.');
+    throw new Error(provider + ' unavailable' + status + '. Try again in a moment.');
   }
 }
 const known = {
@@ -559,7 +1020,7 @@ const known = {
 };
 const validPoint = ([lat, lon]) => lat >= 4.5 && lat <= 21.4 && lon >= 116.8 && lon <= 127.2;
 const placesCache = new Map();
-async function geocode(query, key) {
+async function geocode(query) {
   const normalized = query.toLowerCase().trim();
   if (Object.hasOwn(known, normalized)) return [{ name: query, point: known[normalized] }];
   if (/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(normalized)) {
@@ -567,53 +1028,51 @@ async function geocode(query, key) {
     if (!validPoint(point)) throw new Error('Coordinates need to be within the Philippines.');
     return [{ name: query, point }];
   }
-  const cacheKey = (key ? 'TomTom' : 'Photon') + normalized;
-  if (placesCache.has(cacheKey)) return placesCache.get(cacheKey);
-  let matches;
-  if (key) {
-    const params = new URLSearchParams({key, countrySet:'PH', limit:'5'});
-    const data = await request('https://api.tomtom.com/search/2/search/' + encodeURIComponent(query) + '.json', params, 'TomTom search');
-    matches = (data.results || []).map(row => ({
-      name: [row.poi?.name, row.address?.freeformAddress].filter(Boolean).join(' · '),
-      point: [row.position?.lat, row.position?.lon]
-    }));
-  } else {
-    const params = new URLSearchParams({q:query, bbox:'116.8,4.5,127.2,21.4', limit:'7'});
-    const data = await request('https://photon.komoot.io/api/', params, 'Photon search');
-    matches = (data.features || []).filter(row => row.properties.countrycode === 'PH').map(row => ({
-      name: [...new Set([row.properties.name, row.properties.street, row.properties.city, row.properties.state].filter(Boolean))].join(', '),
-      point: row.geometry.coordinates.slice().reverse()
-    }));
-  }
+
+  if (placesCache.has(normalized)) return placesCache.get(normalized);
+  const params = new URLSearchParams({q:query, bbox:'116.8,4.5,127.2,21.4', limit:'7'});
+  const data = await request('https://photon.komoot.io/api/',params,'Place search');
+  let matches = (data.features || []).filter(row => row.properties.countrycode === 'PH').map(row => ({
+    name:[...new Set([row.properties.name,row.properties.street,row.properties.city,row.properties.state].filter(Boolean))].join(', '),
+    detail:[row.properties.city,row.properties.county,row.properties.state].filter(Boolean).join(', '),
+    point:row.geometry.coordinates.slice().reverse()
+  }));
   matches = matches.filter(row => row.name && validPoint(row.point));
   if (!matches.length) throw new Error('No Philippine location matched “' + query + '”. Try adding a city or entering coordinates.');
-  placesCache.set(cacheKey, matches);
+  placesCache.set(normalized,matches);
   return matches;
 }
-async function getRoutes(points, key, departure, avoid) {
-  if (points.some((point, i) => i > 0 && geoDistance(points[i-1], point) < 25)) {
+async function getRoutes(points,departure,avoid) {
+  if (points.some((point,i) => i > 0 && geoDistance(points[i-1],point) < 25)) {
     throw new Error('Choose consecutive locations at least 25 meters apart.');
   }
-  let routes;
-  if (key) {
-    const params = new URLSearchParams({ key, departAt: departure, maxAlternatives:points.length > 2 ? '0' : '2', routeType:'fastest',
-      traffic:'true', travelMode:'car', routeRepresentation:'polyline', computeTravelTimeFor:'all' });
-    for (const option of ['distance','travelTime']) params.append('extendedRouteRepresentation', option);
-    for (const option of ['toll','tollRoad','ferry']) params.append('sectionType', option);
-    if (avoid) params.set('avoid', 'tollRoads');
-    const coordinates = points.map(p => p.join(',')).join(':');
-    const data = await request('https://api.tomtom.com/routing/1/calculateRoute/' + coordinates + '/json', params, 'TomTom routing');
-    routes = (data.routes || []).map(normalizeTomTom);
-  } else {
-    const params = new URLSearchParams({ overview:'full', geometries:'geojson', alternatives:points.length > 2 ? 'false' : '3', annotations:'distance,duration', steps:'true' });
-    const coordinates = points.map(([lat, lon]) => lon + ',' + lat).join(';');
-    const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates, params, 'OSRM routing');
-    routes = (data.routes || []).map(normalizeOSRM);
+  try {
+    const response = await fetch(apiOrigin + '/route',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({points,departure,avoid}),
+      signal:AbortSignal.timeout(10500)
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const routes = usableRoutes(data.routes?.map(normalizeTomTom));
+      if (routes.length) return {routes,provider:'TomTom'};
+    }
+  } catch {
+    // Route planning can continue with baseline speeds.
   }
-  const valid = routes.filter(route => route.path.length > 1 && route.time.at(-1) > 0 && route.distance.at(-1) > 0);
-  if (!valid.length) throw new Error('No drivable route found. Try different locations.');
-  return valid.slice(0, 3);
+  const params = new URLSearchParams({overview:'full',geometries:'geojson',alternatives:points.length > 2 ? 'false' : 'true',annotations:'distance,duration',steps:'true'});
+  const coordinates = points.map(([lat,lon]) => lon + ',' + lat).join(';');
+  const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,params,'Baseline routing');
+  const routes = usableRoutes(data.routes?.map(normalizeOSRM));
+  if (!routes.length) throw new Error('No drivable route found. Try different locations.');
+  return {routes,provider:'OSRM'};
 }
+
+function usableRoutes(routes = []) {
+  return routes.filter(route => route.path.length > 1 && route.time.at(-1) > 0 && route.distance.at(-1) > 0).slice(0,3);
+}
+
 const terrainCache = new Map();
 async function terrain(groups) {
   const hash = point => point.map(value => value.toFixed(5)).join(',');
@@ -654,51 +1113,239 @@ const formatMinutes = seconds => {
 };
 
 
-const variant = () => $('vehicle').value;
-let currentType = variant();
-const priceBook = load('localStorage', 'prices', { diesel:85, gasoline:70 });
-const custom = load('localStorage', 'profiles', {});
-let records = load('localStorage', 'history', []);
+const carCatalog = [
+  {id:'innova-2016-diesel',name:'2016 Toyota Innova Diesel',variant:'Diesel • choose your measured km/L for your engine or transmission',type:'diesel',group:'mpv',model:{}},
+  {id:'innova-28-diesel',name:'Toyota Innova 2.8 Turbo Diesel',variant:'2.8 L • manual or automatic',type:'diesel',group:'mpv',model:{}},
+  {id:'vios-13',name:'Toyota Vios 1.3 Gasoline',variant:'1.3 L • manual or CVT',type:'gasoline',group:'sedan',model:{mass:1050,drag:.69}},
+  {id:'vios-15',name:'Toyota Vios 1.5 Gasoline',variant:'1.5 L • manual or CVT',type:'gasoline',group:'sedan',model:{mass:1100,drag:.69}},
+  {id:'fortuner-24',name:'Toyota Fortuner 2.4 Turbo Diesel',variant:'2.4 L • manual or automatic',type:'diesel',group:'suv',model:{mass:1890,drag:1.04}},
+  {id:'fortuner-28',name:'Toyota Fortuner 2.8 Turbo Diesel',variant:'2.8 L • automatic',type:'diesel',group:'suv',model:{mass:2090,drag:1.04}}
+];
+const savedCar = load('localStorage','car',null);
+const restoredCar = savedCar?.id === 'custom' && savedCar.name &&
+  ['diesel','gasoline'].includes(savedCar.type) && validEconomy(savedCar.combined) ? savedCar : null;
+let chosenCar = restoredCar || carCatalog.find(car => car.id === savedCar?.id) || carCatalog[0];
+let userPrice = Boolean(load('localStorage','manualPrice',false));
+let automaticArea = true;
+let cachedFuelReport = null;
+const priceBook = load('localStorage','prices',{});
+const legacyVehicles = load('localStorage','profiles',{});
+let records = load('localStorage','history',[]);
 let snapshot, selected = 0, logging = null, locked = false;
+const labels = {rolling:'Rolling resistance',drag:'Air resistance',grade:'Elevation',acceleration:'Acceleration and stops',engine:'Base engine fuel',ac:'Air conditioning',economy:'Your fuel economy'};
 
-const labels = {rolling:'Rolling resistance',drag:'Air resistance',grade:'Elevation',acceleration:'Acceleration and stops',engine:'Base engine fuel',ac:'Air conditioning'};
-$('key').value = load('sessionStorage', 'key', '');
-function connection() { $('connection-state').textContent = $('key').value.trim() ? '· Key entered' : '· No key'; }
-$('key').addEventListener('input', () => { save('sessionStorage','key',$('key').value.trim()); connection(); });
-connection();
-function readVehicle(type) {
-  return Object.fromEntries(Object.entries(PROFILES[type]).map(([key, value]) => [key, $(key) ? Number($(key).value) : value]));
+function validEconomy(value) {
+  return Number.isFinite(value) && value >= 1 && value <= 100;
 }
-function loadProfile(type) {
-  for (const [key, value] of Object.entries({...PROFILES[type], ...custom[type]})) if ($(key)) $(key).value = value;
-  $('price').value = priceBook[type] ?? '';
+
+function applyVehicle(car) {
+  chosenCar = car;
+  $('vehicle').textContent = car.name;
+  $('vehicle-source').textContent = car.id === 'custom'
+    ? 'Your fuel economy • ' + car.combined + ' km/L'
+    : 'Built-in ' + (car.type === 'diesel' ? 'diesel' : 'gasoline') + ' profile';
+  const prices = car.type === 'diesel' ? ['DIESEL','DIESEL PLUS'] : ['RON 91','RON 95','RON 97','RON 100'];
+  const previousGrade = $('fuel-grade').value;
+  $('fuel-grade').replaceChildren(...prices.map(grade => {
+    const option = item('option',grade.replace('DIESEL PLUS','Premium diesel').replace(/^DIESEL$/,'Diesel'));
+    option.value = grade;
+    return option;
+  }));
+  if (prices.includes(previousGrade)) $('fuel-grade').value = previousGrade;
+  renderFuelPrice();
 }
-loadProfile(currentType);
-$('vehicle').addEventListener('change', () => {
-  if (Number($('price').value) > 0) priceBook[currentType] = Number($('price').value);
-  currentType = variant();
-  loadProfile(currentType);
+
+function chooseVehicle(car) {
+  const previousType = chosenCar.type;
+  applyVehicle(car);
+  if (previousType !== car.type) {
+    userPrice = false;
+    save('localStorage','manualPrice',false);
+    renderFuelPrice();
+  }
+  save('localStorage','car',car.id === 'custom' ? car : {id:car.id});
+  $('vehicle-dialog').close();
+  $('vehicle').focus();
+  markStale();
   renderRecords();
-});
+}
+
+function renderCarOptions() {
+  const words = $('vehicle-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = carCatalog.filter(car => words.every(word =>
+    (car.name + ' ' + car.variant).toLowerCase().includes(word)));
+  $('vehicle-options').replaceChildren(...matches.map(car => {
+    const button = item('button',undefined,'vehicle-pick');
+    button.type = 'button';
+    button.append(item('strong',car.name),item('span',car.variant,'small'));
+    button.addEventListener('click',() => chooseVehicle(car));
+    return button;
+  }));
+  $('vehicle-no-results').hidden = matches.length !== 0;
+}
+
 function inputs() {
-  const type = variant(), vehicle = readVehicle(type);
+  const {id,type} = chosenCar;
+  const vehicle = {...PROFILES[type], ...(id === carCatalog[0].id ? legacyVehicles[type] : {}), ...chosenCar.model};
+  const economy = id === 'custom' ? {combined:chosenCar.combined,city:chosenCar.city,highway:chosenCar.highway} : null;
+  const load = $('load').value === '' ? Number($('passengers').value) * 75 + Number($('luggage').value) : Number($('load').value);
+  const signature = id === carCatalog[0].id
+    ? [1,type,...Object.values(vehicle)]
+    : [2,id,type,...Object.values(vehicle),economy, id === 'custom' ? chosenCar.name : ''];
   return {
-    type, vehicle, profile: JSON.stringify([1, type, ...Object.values(vehicle)]), price:Number($('price').value),
-    load:Number($('load').value), ac:$('ac').checked ? Number($('ac-power').value) : 0,
-    urban:Number($('urban').value), stopRate:Number($('stops').value), dwell:Number($('dwell').value)
+    type, vehicle, group:chosenCar.group, economy, profile:JSON.stringify(signature),
+    price:Number($('price').value), load, ac:$('ac').checked ? 1 : 0,
+    urban:30, stopRate:15, dwell:20
   };
 }
-function setStatus(message, error = false) {
+
+function estimateFuel(segments,config) {
+  if (!config.economy) return model(segments,config.vehicle,config);
+  const {combined,city,highway} = config.economy;
+  const reference = model(segments,config.vehicle,{...config,load:75,ac:1});
+  const adjusted = model(segments,config.vehicle,config);
+  // Personal trip economy already includes typical traffic, load and A/C.
+  const fuel = segments.reduce((liters,segment) => {
+    const rate = segment.m / segment.s * 3.6 < 55 ? city ?? combined : highway ?? combined;
+    return liters + segment.m / 1000 / rate;
+  },0);
+  const relativeChange = reference.liters > 0 ? adjusted.liters / reference.liters : 1;
+  const liters = fuel * relativeChange;
+  return {...adjusted,liters,breakdown:{economy:liters}};
+}
+
+function setStatus(message,error = false) {
   $('status').classList.toggle('error',error);
   $('status').textContent = message;
 }
-$('departure').value = localISO(new Date(Date.now() + 3600e3));
-$('departure-mode').addEventListener('change', () => {
-  const later = $('departure-mode').value === 'later';
-  $('time-field').hidden = !later;
-  $('departure').required = later;
-});
-$('trip-form').addEventListener('invalid', event => { const details = event.target.closest('details'); if (details) details.open = true; }, true);
+
+function reportArea(detail) {
+  if (!cachedFuelReport) return '';
+  const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/\s+city\b/g,'');
+  const parts = normalize(detail).split(/\s*,\s*/);
+  return Object.keys(cachedFuelReport.areas).find(area => parts.includes(normalize(area))) || '';
+}
+
+function matchFuelArea(place) {
+  if (!automaticArea) return;
+  $('fuel-area').value = reportArea(place?.detail || place?.name || '');
+  renderFuelPrice();
+}
+
+function reportDate(date) {
+  return new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date));
+}
+
+function renderFuelPrice() {
+  const area = $('fuel-area').value;
+  const rate = cachedFuelReport?.areas[area]?.[$('fuel-grade').value];
+  const source = $('price-source');
+  source.hidden = !cachedFuelReport;
+  if (cachedFuelReport) {
+    source.href = cachedFuelReport.source;
+    source.textContent = reportDate(cachedFuelReport.from) + ' – ' + reportDate(cachedFuelReport.to);
+  }
+  const value = rate?.[2];
+  const dated = cachedFuelReport && localISO(new Date()).slice(0,10) > cachedFuelReport.to;
+  const description = rate
+    ? (value == null ? '' : 'Common price ' + php.format(value) + '/L. ') + 'Range ' + php.format(rate[0]) + '–' + php.format(rate[1]) + '/L.'
+    : area ? 'DOE has no price for this grade in this area. Enter your pump price.' : 'Choose a report area or enter your pump price.';
+  $('doe-status').textContent = (dated ? 'Last verified DOE report. ' : '') + description +
+    (userPrice ? ' Using your entered price.' : '');
+  $('use-doe-price').hidden = !userPrice || value == null;
+  if (userPrice) return;
+  const next = value ?? '';
+  if ($('price').value !== String(next) && snapshot && !snapshot.demo && !locked) markStale();
+  $('price').value = next;
+}
+
+function applyFuelReport(data) {
+  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.from) || !/^\d{4}-\d{2}-\d{2}$/.test(data.to) ||
+      !data.areas || !/^https:\/\/(?:d24qbtp4vooyzi\.cloudfront\.net|prod-cms\.doe\.gov\.ph|doe\.gov\.ph)\//.test(data.source)) return false;
+  if (cachedFuelReport && cachedFuelReport.to > data.to) return false;
+  cachedFuelReport = data;
+  const previous = $('fuel-area').value;
+  const options = Object.keys(data.areas).sort().map(area => {
+    const option = item('option',area);
+    option.value = area;
+    return option;
+  });
+  $('fuel-area').replaceChildren(new Option('Select area',''),...options);
+  if (options.some(option => option.value === previous)) $('fuel-area').value = previous;
+  matchFuelArea(pins.origin);
+  renderFuelPrice();
+  return true;
+}
+
+async function refreshFuelPrices(manual = false) {
+  const button = $('refresh-prices');
+  if (button.disabled) return;
+  button.disabled = true;
+  if (manual) $('price-update').textContent = 'Checking for a newer DOE report…';
+  const previous = cachedFuelReport?.to;
+  try {
+    const response = await fetch(fuelFeedURL,{cache:manual ? 'reload' : 'default',signal:AbortSignal.timeout(6500)});
+    if (!response.ok || !applyFuelReport(await response.json())) throw new Error();
+    if (manual) $('price-update').textContent = previous === cachedFuelReport.to
+      ? 'You’re viewing the latest verified report.' : 'DOE prices updated.';
+  } catch {
+    if (manual) $('price-update').textContent = 'Couldn’t check for updates. The last verified report is still shown.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function initVehicleAndPrice() {
+  const retained = Number(priceBook[chosenCar.type]);
+  if (userPrice && retained > 0) $('price').value = retained;
+  else userPrice = false;
+  applyVehicle(chosenCar);
+  applyFuelReport(fuelSeed);
+  refreshFuelPrices();
+  $('vehicle').addEventListener('click',() => {
+    renderCarOptions();
+    $('vehicle-dialog').showModal();
+  });
+  $('vehicle-search').addEventListener('input',renderCarOptions);
+  $('custom-car-form').addEventListener('submit',event => {
+    event.preventDefault();
+    const name = $('custom-car-name').value.trim();
+    if (!name) { $('custom-car-name').focus(); return; }
+    chooseVehicle({id:'custom',name,type:$('custom-fuel').value,group:'other',
+      combined:Number($('custom-economy').value),city:Number($('custom-city').value) || null,
+      highway:Number($('custom-highway').value) || null});
+  });
+  $('price').addEventListener('input',() => {
+    userPrice = true;
+    priceBook[chosenCar.type] = Number($('price').value);
+    if (priceBook[chosenCar.type] > 0) {
+      save('localStorage','manualPrice',true);
+      save('localStorage','prices',priceBook);
+    }
+    renderFuelPrice();
+  });
+  $('use-doe-price').addEventListener('click',() => {
+    userPrice = false;
+    save('localStorage','manualPrice',false);
+    renderFuelPrice();
+  });
+  $('fuel-area').addEventListener('change',() => { automaticArea = !$('fuel-area').value; renderFuelPrice(); });
+  $('fuel-grade').addEventListener('change',() => {
+    userPrice = false;
+    save('localStorage','manualPrice',false);
+    renderFuelPrice();
+  });
+  $('refresh-prices').addEventListener('click',() => refreshFuelPrices(true));
+  $('departure').value = localISO(new Date(Date.now() + 3600e3));
+  $('departure-mode').addEventListener('change',() => {
+    const later = $('departure-mode').value === 'later';
+    $('time-field').hidden = !later;
+    $('departure').required = later;
+  });
+  $('trip-form').addEventListener('invalid',event => {
+    for (let details = event.target.closest('details'); details; details = details.parentElement.closest('details')) details.open = true;
+  },true);
+}
 
 
     const googleHosts = new Set(['www.google.com','google.com','maps.google.com','www.google.com.ph','google.com.ph','maps.google.com.ph']);
@@ -797,13 +1444,14 @@ function switchMode(next) {
 
 function displayView(view) {
   const planner = view === 'planner';
+  document.body.classList.toggle('view-history',!planner);
   $('planner').hidden = !planner;
   $('history').hidden = planner;
   document.querySelectorAll('[data-view]').forEach(button => {
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
-  if (planner && mapReady) requestAnimationFrame(() => map.invalidateSize());
+  if (planner && mapReady) requestAnimationFrame(() => { resizeMap(); fitMap(); });
   if (!planner) renderRecords();
   $(view + '-title').focus();
 }
@@ -845,7 +1493,10 @@ function setPin(field,place) {
   pins[field] = place;
   $(field).value = place.name;
   clearMatch(field);
-  if (state) showPlaceNote(field,place.point ? 'Pinned on the map.' : 'Choose the matching place to pin it.');
+  if (state) showPlaceNote(field,place.point
+    ? (place.detail ? place.detail + ' · ' : '') + 'Pinned on the map.'
+    : 'Choose the matching place to pin it.');
+  if (field === 'origin') matchFuelArea(place);
   renderMapRoutes();
 }
 
@@ -871,6 +1522,27 @@ function renderStops(stops) {
     return id;
   });
   target.hidden = !stopFields.length;
+}
+
+function initPlaceInteraction() {
+  fields.forEach(field => {
+    const list = $(field + '-options');
+    const state = searchState[field];
+    list.addEventListener('pointerdown',() => { state.choosing = true; });
+    list.addEventListener('pointerup',() => { state.choosing = false; });
+    list.addEventListener('pointercancel',() => { state.choosing = false; });
+    $(field).addEventListener('keydown',event => {
+      if (event.key === 'Tab') closeSuggestions(field);
+    });
+    document.addEventListener('pointerdown',event => {
+      if (!$(field).closest('.search-wrapper').contains(event.target)) {
+        state.choosing = false;
+        clearTimeout(state.timer);
+        state.controller?.abort();
+        closeSuggestions(field);
+      }
+    });
+  });
 }
 
 function cancelLinkImport() {
@@ -1024,6 +1696,7 @@ function render() {
     button.addEventListener('click',() => {
       selected = index;
       render();
+      fitMap();
       $('pick-' + index).focus();
     });
     return button;
@@ -1104,9 +1777,6 @@ async function calculateTrip(event) {
     setStatus('Choose a future departure in Philippine time.',true);
     return;
   }
-  const key = $('key').value.trim();
-  const config = inputs();
-  const source = key ? scheduled ? 'Forecast · TomTom' : 'Live-informed · TomTom' : 'Estimated baseline · OSRM';
   const calculate = $('calculate');
   locked = true;
   calculate.disabled = true;
@@ -1127,7 +1797,7 @@ async function calculateTrip(event) {
         chosen.push({name:pin.name,point:[pin.point[1],pin.point[0]]});
         continue;
       }
-      const matches = await geocode(query,key);
+      const matches = await geocode(query);
       if (revision !== inputRevision) throw new Error('Trip inputs changed. Calculate again.');
       if (matches.length > 1) {
         askWhichPlace(field,matches);
@@ -1135,13 +1805,21 @@ async function calculateTrip(event) {
         return;
       }
       chosen.push(matches[0]);
-      const {name,point:[lat,lng]} = matches[0];
-      setPin(field,{name,point:[lng,lat]});
+      const {name,detail,point:[lat,lng]} = matches[0];
+      setPin(field,{name,detail,point:[lng,lat]});
+    }
+    const config = inputs();
+    if (!(config.price > 0) || !$('price').validity.valid) {
+      $('price').focus();
+      throw new Error('Choose a DOE report area with a common price or enter your pump price.');
     }
     const from = chosen[0].name;
     const to = chosen.at(-1).name;
     const via = chosen.slice(1,-1).map(stop => stop.name).join(' · ');
-    const routes = await getRoutes(chosen.map(stop => stop.point),key,scheduled ? departure.toISOString() : 'now',$('avoid').checked);
+    const avoid = $('avoid').checked;
+    const {routes,provider} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
+    const traffic = provider === 'TomTom';
+    const source = traffic ? scheduled ? 'Scheduled estimate · TomTom' : 'Traffic-informed · TomTom' : 'Baseline · traffic unavailable';
     const time = new Date();
     const groups = routes.map(resample);
     setStatus('Sampling terrain and estimating fuel…');
@@ -1149,21 +1827,18 @@ async function calculateTrip(event) {
     if (revision !== inputRevision) throw new Error('Trip inputs changed. Calculate again.');
     routes.forEach((route,index) => {
       route.terrain = Boolean(slopes[index]);
-      route.result = model(segmentize(groups[index],slopes[index]),config.vehicle,config);
+      route.result = estimateFuel(segmentize(groups[index],slopes[index]),config);
     });
-    custom[config.type] = config.vehicle;
-    priceBook[config.type] = config.price;
-    save('localStorage','profiles',custom);
-    save('localStorage','prices',priceBook);
     selected = 0;
     estimateStale = false;
-    snapshot = {routes,config,source,from,to,via,departure,time,stops:chosen};
+    snapshot = {routes,config,source,provider,from,to,via,departure,time,stops:chosen};
     render();
+    if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
     fitMap();
-    setStatus(key ? 'TomTom combines available traffic with typical speeds.'
-      : scheduled ? 'The selected time changes the arrival clock. OSRM uses baseline speeds.'
-        : 'OSRM uses baseline speeds. Add TomTom for traffic and departure forecasts.');
-    $('result-title').focus();
+    const warning = !traffic && avoid ? 'Toll avoidance could not be verified.' : '';
+    setStatus(warning || (!traffic && scheduled ? 'Baseline speeds. Departure time changes the arrival clock.' : ''));
+    if (warning) $('result-source').textContent = source + ' · ' + warning;
+    $('result-title').focus({preventScroll:true});
   } catch (error) {
     setStatus(error.message,true);
   } finally {
@@ -1176,11 +1851,13 @@ async function calculateTrip(event) {
 const info = {
   About:['FuelRoute PH estimates fuel use and travel cost for trips in the Philippines. It is free to use and built by Jeziel Camara.'],
   Privacy:[
-    'FuelRoute stores trip history and preferences in this browser. TomTom keys are stored for the browser session. Use Trip history to export or delete saved trips.',
-    'Place searches go to Photon or TomTom. Route coordinates go to OSRM or TomTom. Open-Meteo receives coordinates for elevation. The map loads OpenStreetMap tiles and the page loads fonts and map software from external providers.',
-    'When you import a short Google Maps link, Cloudflare forwards it to Google to expand it.'
+    'FuelRoute keeps saved vehicles, preferences and trip history in this browser. Use Trip history to export or delete saved trips.',
+    'Place searches go to Photon. Coordinates go through Cloudflare to TomTom for routing, or directly to OSRM for baseline routing. Route coordinates go to Open-Meteo for elevation. OpenFreeMap and OpenStreetMap supply maps. Cloudflare forwards short Maps links to Google when you import one.',
+    'Optional problem reports share a category and app version. Optional fuel submissions share fuel figures, a distance band, vehicle category, traffic source and model version. FuelRoute uses those records to assess accuracy and service issues.'
   ],
-  Terms:['Fuel and time are planning estimates. Check your route, pump prices and toll amounts before travel. The example uses simulated figures.']
+  Terms:['Fuel and time are planning estimates. Check your route, pump prices and toll amounts before travel. The example uses simulated figures.',
+    'FuelRoute PH is free to use. © Jeziel Camara. Permission is required to sell or redistribute FuelRoute’s original code or design. Third-party maps and tools follow their own terms.'],
+  Donate:['Under construction. FuelRoute PH is free for everyone.']
 };
 
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click',() => displayView(button.dataset.view)));
@@ -1215,6 +1892,7 @@ $('example').addEventListener('click',() => {
   if (locked) return;
   estimateStale = false;
   demo();
+  if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
   fitMap();
   setStatus('Example uses ₱85/L and illustrative routing.');
   $('result-title').focus();
@@ -1233,11 +1911,13 @@ $('toll').addEventListener('input',() => {
 });
 $('log').addEventListener('click',() => {
   if (!snapshot || estimateStale || snapshot.demo) return;
-  const {config,from,to,departure} = snapshot;
+  const {config,from,to,departure,provider} = snapshot;
   const route = snapshot.routes[selected];
   if (route.ferry || departure > new Date()) return;
   const km = route.distance.at(-1) / 1000;
   logging = {profile:config.profile,type:config.type,base:route.result.liters,km,name:from + ' to ' + to};
+  measurementContext = {group:config.group,source:provider === 'TomTom' ? 'traffic' : 'baseline'};
+  $('share-trip').checked = false;
   $('log-label').textContent = logging.name + ' · ' + km.toFixed(1) + ' km';
   $('actual').value = '';
   $('trip-date').value = localISO(departure).slice(0,10);
@@ -1269,7 +1949,7 @@ $('log').addEventListener('click',() => {
       
       setPin(field,place);
       fitMap();
-      byId(field).focus();
+      byId(field).focus({preventScroll:true});
     }
 
     function renderSuggestions(field,items) {
@@ -1283,7 +1963,7 @@ $('log').addEventListener('click',() => {
         entry.setAttribute('aria-selected','false');
         entry.append(make('strong',place.name));
         if (place.detail) entry.append(make('div',place.detail,'small'));
-        entry.addEventListener('pointerdown',event => event.preventDefault());
+        entry.addEventListener('mousedown',event => event.preventDefault());
         entry.addEventListener('click',() => selectPlace(field,place));
         return entry;
       }));
@@ -1338,6 +2018,7 @@ $('log').addEventListener('click',() => {
       if (userEdited) {
         pins[field] = null;
         clearMatch(field);
+        if (field === 'origin') matchFuelArea(null);
         
         renderMapRoutes();
       }
@@ -1353,7 +2034,7 @@ $('log').addEventListener('click',() => {
         try {
           const results = await fetchSuggestions(query,signal);
           if (controller.signal.aborted || input.value.trim() !== query || document.activeElement !== input) return;
-          renderSuggestions(field,results);
+          if (!state.choosing && state.active < 0) renderSuggestions(field,results);
           showPlaceNote(field, results.length ? '' : 'No matches. Add the city or try a nearby landmark.');
         } catch {
           if (!controller.signal.aborted && input.value.trim() === query && document.activeElement === input && !local.length) {
@@ -1390,66 +2071,122 @@ $('log').addEventListener('click',() => {
 
 let map;
 let mapReady = false;
+let mapEngine;
 let routeLayer;
+let markers = [];
 const defaultCenter = [14.525,121.018];
 
 function mapStops() {
-  if (snapshot && !estimateStale && snapshot.stops) return snapshot.stops.map((stop,index,list) => ({
-    ...stop,name:stop.name,label:index === 0 ? 'A' : index === list.length-1 ? 'B' : String(index)
-  }));
-  return [pins.origin,...stopFields.map(field => pins[field]),pins.destination].flatMap((stop,index,list) =>
-    stop?.point ? [{
-      name:stop.name,point:[stop.point[1],stop.point[0]],
-      label:index === 0 ? 'A' : index === list.length-1 ? 'B' : String(index)
-    }] : []);
+  const waypoints = snapshot && !estimateStale && snapshot.stops
+    ? snapshot.stops : [pins.origin,...stopFields.map(field => pins[field]),pins.destination]
+      .map(stop => stop?.point ? {...stop,point:[stop.point[1],stop.point[0]]} : null);
+  return waypoints.flatMap((stop,index,list) =>
+    stop ? [{...stop,label:index === 0 ? 'A' : index === list.length-1 ? 'B' : String(index)}] : []);
+}
+
+function mapLines() {
+  if (!snapshot || estimateStale) return [];
+  const others = snapshot.routes.filter((_,index) => index !== selected);
+  return [...others.map(route => ({route,active:false})),{route:snapshot.routes[selected],active:true}];
+}
+
+function markerNode(stop) {
+  const node = item('span',stop.label,'spot');
+  node.setAttribute('aria-label',stop.name);
+  node.title = stop.name;
+  return node;
 }
 
 function renderMapRoutes() {
   if (!mapReady) return;
-  routeLayer.clearLayers();
-  if (snapshot && !estimateStale) {
-    const ordered = snapshot.routes.filter((_,index) => index !== selected);
-    ordered.push(snapshot.routes[selected]);
-    ordered.forEach((route,index) => {
-      const active = index === ordered.length-1;
-      L.polyline(route.path,{color:'white',weight:8,opacity:1}).addTo(routeLayer);
-      L.polyline(route.path,{color:active ? '#2e716c' : '#547891',weight:active ? 5 : 4,
-        opacity:1,dashArray:active ? null : '7 6'}).addTo(routeLayer);
+  const stops = mapStops();
+  const lines = mapLines();
+  if (mapEngine === 'leaflet') {
+    routeLayer.clearLayers();
+    lines.forEach(({route,active}) => {
+      L.polyline(route.path,{color:'#fff',weight:active ? 9 : 5}).addTo(routeLayer);
+      L.polyline(route.path,{color:active ? '#236e62' : '#84979b',weight:active ? 5 : 3,dashArray:active ? null : '7 6'}).addTo(routeLayer);
     });
+    stops.forEach(stop => {
+      const icon = L.divIcon({html:markerNode(stop),className:'fuel-pin',iconSize:[32,32],iconAnchor:[16,16]});
+      L.marker(stop.point,{icon,title:stop.name,alt:stop.name}).addTo(routeLayer);
+    });
+    return;
   }
-  mapStops().forEach(({name,point,label}) => {
-    const icon = L.divIcon({html:item('span',label,'spot'),className:'fuel-pin',iconSize:[32,32],iconAnchor:[16,16]});
-    L.marker(point,{icon,title:name,alt:name})
-      .bindTooltip(item('span',name),{direction:'top',offset:[0,-11]}).addTo(routeLayer);
+  map.getSource('fuelroute')?.setData({
+    type:'FeatureCollection',
+    features:lines.map(({route,active}) => ({
+      type:'Feature',properties:{active},geometry:{type:'LineString',coordinates:route.path.map(([lat,lng]) => [lng,lat])}
+    }))
   });
+  markers.forEach(marker => marker.remove());
+  markers = stops.map(stop => new maplibregl.Marker({element:markerNode(stop)})
+    .setLngLat([stop.point[1],stop.point[0]]).addTo(map));
 }
 
 function fitMap() {
+  const points = snapshot && !estimateStale ? snapshot.routes[selected].path : mapStops().map(stop => stop.point);
   if (!mapReady) {
-    if (!$('map-fallback').hidden) updateFallbackMap();
+    if (!$('map-fallback').hidden) updateFallbackMap(points);
     return;
   }
-  const points = snapshot && !estimateStale ? snapshot.routes.flatMap(route => route.path) : mapStops().map(stop => stop.point);
-  if (points.length === 0) map.setView(defaultCenter,11,{animate:false});
-  else if (points.length === 1) map.setView(points[0],15,{animate:false});
-  else map.fitBounds(points,{padding:[45,42],maxZoom:15,animate:false});
+  const frame = $('map-frame').getBoundingClientRect();
+  if (!frame.width || !frame.height) return;
+  const panel = $('trip-panel').getBoundingClientRect();
+  const result = $('results').getBoundingClientRect();
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const padding = {
+    top:50,
+    left:mobile ? 28 : Math.min(panel.width + 35,frame.width * .56),
+    right:mobile ? 40 : Math.min(result.width + 20,frame.width * .32),
+    bottom:mobile ? Math.min((result.height ? result.height + 76 : panel.height + 20),frame.height * .66) : 70
+  };
+  if (mapEngine === 'leaflet') {
+    if (!points.length) map.setView(defaultCenter,11,{animate:false});
+    else if (points.length < 2) map.setView(points[0],15,{animate:false});
+    else map.fitBounds(points,{paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],maxZoom:15,animate:false});
+    return;
+  }
+  if (!points.length) { map.jumpTo({center:defaultCenter.slice().reverse(),zoom:11,padding:{top:0,left:0,right:0,bottom:0}}); return; }
+  if (points.length === 1) {
+    map.jumpTo({center:[points[0][1],points[0][0]],zoom:15,padding});
+    return;
+  }
+  const bounds = points.reduce((box,[lat,lng]) => box.extend([lng,lat]),new maplibregl.LngLatBounds());
+  map.fitBounds(bounds,{padding,maxZoom:15,duration:0});
 }
 
-function updateFallbackMap() {
-  const points = mapStops().map(stop => stop.point);
+function resizeMap() {
+  if (mapEngine === 'vector') map.resize();
+  if (mapEngine === 'leaflet') map.invalidateSize();
+}
+
+function updateFallbackMap(points = mapStops().map(stop => stop.point)) {
   const params = new URLSearchParams({layer:'mapnik'});
-  if (points.length) {
-    const lats = points.map(point => point[0]), lngs = points.map(point => point[1]);
-    params.set('bbox',[Math.min(...lngs)-.012,Math.min(...lats)-.012,Math.max(...lngs)+.012,Math.max(...lats)+.012].join(','));
-    if (points.length === 1) params.set('marker',points[0].join(','));
-  } else {
-    params.set('bbox','120.944,14.45,121.115,14.61');
-  }
+  const lats = points.map(point => point[0]), lngs = points.map(point => point[1]);
+  params.set('bbox',points.length
+    ? [Math.min(...lngs)-.012,Math.min(...lats)-.012,Math.max(...lngs)+.012,Math.max(...lats)+.012].join(',')
+    : '120.944,14.45,121.115,14.61');
+  if (points.length === 1) params.set('marker',points[0].join(','));
   const source = 'https://www.openstreetmap.org/export/embed.html?' + params;
   if ($('map-fallback').getAttribute('src') !== source) $('map-fallback').src = source;
 }
 
-function showFallbackMap() {
+function activateMap() {
+  mapReady = true;
+  $('map').hidden = false;
+  $('map-fallback').hidden = true;
+  $('map-loading').hidden = true;
+  $('map-frame').classList.add('map-ready');
+  $('map-credit').hidden = mapEngine !== 'leaflet';
+  document.querySelector('.map-tools').hidden = false;
+  $('map-legend').hidden = !snapshot || estimateStale || snapshot.routes.length < 2;
+  resizeMap();
+  renderMapRoutes();
+  fitMap();
+}
+
+function showEmbedMap() {
   if (mapReady) return;
   updateFallbackMap();
   $('map-fallback').hidden = false;
@@ -1457,33 +2194,70 @@ function showFallbackMap() {
   $('map').hidden = true;
 }
 
-function loadMap() {
-  if (!window.L) { showFallbackMap(); return; }
+function loadRasterMap() {
+  if (mapEngine === 'vector') map?.remove();
+  if (!window.L) { showEmbedMap(); return; }
+  mapEngine = 'leaflet';
   try {
-    map = L.map('map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false})
-      .setView(defaultCenter,11);
+    map = L.map('map',{zoomControl:false,attributionControl:false,scrollWheelZoom:false}).setView(defaultCenter,11);
     routeLayer = L.layerGroup().addTo(map);
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:1});
-    const fallbackTimer = setTimeout(showFallbackMap,4800);
-    tiles.once('tileload',() => {
-      clearTimeout(fallbackTimer);
-      mapReady = true;
-      $('map').hidden = false;
-      $('map-fallback').hidden = true;
-      $('map-loading').hidden = true;
-      $('map-frame').classList.add('map-ready');
-      $('map-credit').hidden = false;
-      document.querySelector('.map-tools').hidden = false;
-      $('map-legend').hidden = !snapshot || estimateStale || snapshot.routes.length < 2;
-      map.invalidateSize();
-      renderMapRoutes();
-      fitMap();
-    });
-    tiles.addTo(map);
+    const timer = setTimeout(showEmbedMap,4800);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:1})
+      .once('tileload',() => { clearTimeout(timer); activateMap(); }).addTo(map);
   } catch {
-    showFallbackMap();
+    showEmbedMap();
   }
 }
+
+async function loadMap() {
+  if (!window.maplibregl) { loadRasterMap(); return; }
+  try {
+    const styleURL = 'https://tiles.openfreemap.org/styles/positron';
+    const response = await fetch(styleURL,{signal:AbortSignal.timeout(4500)});
+    if (!response.ok) throw new Error();
+    const style = await response.json();
+    style.layers = style.layers.filter(layer => !/^(poi|building|housenumber|aeroway|transit|landuse_label)/i.test(layer['source-layer'] || layer.id));
+    map = new maplibregl.Map({
+      container:'map',style,center:defaultCenter.slice().reverse(),zoom:11,
+      attributionControl:false,dragRotate:false,pitchWithRotate:false
+    });
+    mapEngine = 'vector';
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
+    const timer = setTimeout(() => { if (!mapReady) loadRasterMap(); },9500);
+    map.once('load',() => {
+      if (mapEngine !== 'vector') return;
+      clearTimeout(timer);
+      map.addSource('fuelroute',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+      const common = {type:'line',source:'fuelroute',layout:{'line-cap':'round','line-join':'round'}};
+      const isActive = ['==',['get','active'],true];
+      map.addLayer({...common,id:'fuelroute-alternates',filter:['!',isActive],paint:{
+        'line-color':'#879b9c','line-width':3,'line-dasharray':[2,2]}});
+      map.addLayer({...common,id:'fuelroute-outline',filter:isActive,paint:{'line-color':'#fff','line-width':9}});
+      map.addLayer({...common,id:'fuelroute-active',filter:isActive,paint:{'line-color':'#236e62','line-width':5}});
+      activateMap();
+    });
+  } catch {
+    loadRasterMap();
+  }
+}
+
+function collapsePanel(collapse) {
+  if (collapse && $('trip-form').contains(document.activeElement)) $('toggle-panel').focus({preventScroll:true});
+  $('planner').classList.toggle('panel-collapsed',collapse);
+  $('trip-form').hidden = collapse;
+  $('toggle-panel').setAttribute('aria-expanded',String(!collapse));
+  $('toggle-panel').textContent = collapse ? 'Show planner' : 'Hide planner';
+  if (!$('results').hidden || mapStops().length) fitMap();
+}
+
+$('toggle-panel').addEventListener('click',() => collapsePanel(!$('trip-form').hidden));
+document.querySelectorAll('[data-map]').forEach(button => button.addEventListener('click',() => {
+  if (!mapReady) return;
+  if (button.dataset.map === 'reset') fitMap();
+  if (button.dataset.map === 'in') map.zoomIn();
+  if (button.dataset.map === 'out') map.zoomOut();
+}));
 
 
 function demo() {
@@ -1506,13 +2280,73 @@ function demo() {
 }
 
 
+const modelVersion = 'map-planner-1';
+const feedbackFeatures = {pilot:false};
+let measurementContext;
+let pendingReport;
+
+function pilotPayload(log,actual) {
+  const distance = log.km < 10 ? 'under10' : log.km < 30 ? '10to29' : log.km < 100 ? '30to99' : '100plus';
+  return {
+    id:crypto.randomUUID(),version:modelVersion,distance,
+    group:measurementContext?.group || 'other',source:measurementContext?.source || 'baseline',
+    fuel:log.type,estimate:Number(log.base.toFixed(2)),actual
+  };
+}
+
+async function sendFeedback(path,payload) {
+  const response = await fetch(apiOrigin + path,{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('Feedback unavailable');
+}
+
+async function sendMeasurement(payload) {
+  try {
+    await sendFeedback('/measurement',payload);
+    setStatus('Measured trip saved and shared.');
+  } catch {
+    setStatus('Trip saved here. Sharing was unavailable.',true);
+  }
+}
+
+function initFeedback() {
+  fetch(apiOrigin + '/capabilities',{signal:AbortSignal.timeout(5000)})
+    .then(response => response.ok ? response.json() : {})
+    .then(({pilot}) => {
+      feedbackFeatures.pilot = pilot === true;
+      $('share-trip-choice').hidden = !feedbackFeatures.pilot;
+      $('share-trip-detail').hidden = !feedbackFeatures.pilot;
+    }).catch(() => {});
+  $('report').addEventListener('click',() => $('report-dialog').showModal());
+  $('report-form').addEventListener('submit',async event => {
+    event.preventDefault();
+    const category = $('report-category').value;
+    if (pendingReport?.category !== category) pendingReport = {id:crypto.randomUUID(),category,version:modelVersion};
+    const button = event.submitter;
+    button.disabled = true;
+    $('report-status').textContent = 'Sending report…';
+    try {
+      await sendFeedback('/report',pendingReport);
+      pendingReport = null;
+      $('report-status').textContent = 'Thanks. Your report was sent.';
+    } catch {
+      $('report-status').textContent = 'Couldn’t send your report. Try again later.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+
 $('log-form').addEventListener('submit',event=>{
   event.preventDefault();
   const date=$('trip-date').value;
   if(!logging || !date || date>localISO(new Date()).slice(0,10)) { $('log-status').textContent='Use the date of a completed trip.';return; }
   const next=[...records,{...logging,date,actual:Number($('actual').value),id:Date.now()+':'+Math.random()}];
   if(!save('localStorage','history',next)) { $('log-status').textContent='The browser could not save this trip.';return; }
-  records=next; $('log-dialog').close(); renderRecords(); render(); setStatus('Measured trip saved.');
+  records=next; const share=$('share-trip').checked && feedbackFeatures.pilot; const payload=share ? pilotPayload(logging,Number($('actual').value)) : null; $('log-dialog').close(); renderRecords(); render(); setStatus('Measured trip saved on this device.'); if(payload) sendMeasurement(payload);
 });
 $('export').addEventListener('click',()=>{
   const quote=value=>{
@@ -1527,20 +2361,9 @@ $('export').addEventListener('click',()=>{
 });
 
 
-    document.querySelectorAll('[data-map]').forEach(button => button.addEventListener('click', () => {
-      const action = button.dataset.map;
-      if (action === 'reset') { fitMap(); return; }
-      if (mapReady) map.setZoom(map.getZoom() + (action === 'in' ? 1 : -1));
-    }));
-    fields.forEach(field => {
-      const input = byId(field);
-      input.addEventListener('input',() => scheduleSuggestions(field));
-      input.addEventListener('focus',() => { if (!pins[field]) scheduleSuggestions(field,false); });
-      input.addEventListener('keydown',event => handleSearchKeys(event,field));
-      input.addEventListener('blur',() => closeSuggestions(field));
-    });
-
-
+initVehicleAndPrice();
+initPlaceInteraction();
+initFeedback();
 document.addEventListener('DOMContentLoaded',loadMap);
 renderRecords();
 </script>
