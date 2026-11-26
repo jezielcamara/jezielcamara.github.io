@@ -239,8 +239,8 @@
             <button type="button" data-mode="manual" aria-pressed="true">Enter places</button>
           </div>
           <div id="from-link" class="group" hidden>
-            <label>Directions link<input id="maps-link" type="url" inputmode="url" maxlength="8192" placeholder="Paste a Google Maps link" autocomplete="off"></label>
-            <p class="small inline-note">Paste a directions link or a shared place.</p>
+            <label>Google Maps URL<input id="maps-link" type="url" inputmode="url" maxlength="8192" placeholder="Paste a Google Maps link" autocomplete="off"></label>
+            <p class="small inline-note">Paste a short or full Google Maps link to a place or trip. Cloudflare resolves short links through Google.</p>
             <button type="button" class="btn" id="import-link">Import Maps link</button>
             <p class="small" id="link-status" role="status" hidden></p>
             <a id="short-link" class="small" target="_blank" rel="noopener noreferrer" hidden>Open the short link in Maps</a>
@@ -772,8 +772,10 @@ let mode = 'manual';
 let estimateStale = false;
 let inputRevision = 0;
 let pendingPin;
+let linkRequest;
 let stopFields = [];
 let selectedSummaryFuelCost = 0;
+const mapsLinkResolver = 'https://fuelroute-maps-link.camarajeziel.workers.dev/resolve';
 const fields = ['origin','destination'];
 const pins = Object.create(null);
 const placeCache = new Map();
@@ -784,6 +786,7 @@ const placeSamples = [
 ];
 
 function switchMode(next) {
+  if (next !== 'link' && linkRequest) cancelLinkImport();
   mode = next;
   $('from-link').hidden = mode !== 'link';
   $('from-manual').hidden = mode !== 'manual';
@@ -870,21 +873,56 @@ function renderStops(stops) {
   target.hidden = !stopFields.length;
 }
 
-function importLink() {
+function cancelLinkImport() {
+  linkRequest?.abort();
+  linkRequest = null;
+  $('import-link').disabled = false;
+  linkStatus('');
+}
+
+async function importLink() {
+  if (linkRequest || locked) return false;
   const text = $('maps-link').value.trim();
   const open = $('short-link');
+  const button = $('import-link');
   open.hidden = true;
   $('pin-slot').hidden = true;
   pendingPin = null;
+  let shortHref;
   try {
     const {url,short} = mapsURL(text);
+    let href = url.href;
     if (short) {
-      open.href = url.href;
-      open.hidden = false;
-      linkStatus('Open the link in Google Maps. Then paste the full address from your browser and import it again.');
-      return false;
+      shortHref = url.href;
+      const request = new AbortController();
+      linkRequest = request;
+      const timeout = setTimeout(() => request.abort(),8500);
+      button.disabled = true;
+      linkStatus('Opening Google Maps link…');
+      try {
+        const response = await fetch(mapsLinkResolver,{
+          method:'POST',
+          headers:{'content-type':'application/json'},
+          body:JSON.stringify({url:href}),
+          signal:request.signal
+        });
+        if (!response.ok) throw new Error();
+        const expanded = await response.json();
+        if (typeof expanded?.url !== 'string') throw new Error();
+        href = expanded.url;
+      } catch {
+        if (linkRequest !== request) return false;
+        throw new Error('Couldn’t open this short link. Open it in Google Maps, then paste the full address.');
+      } finally {
+        clearTimeout(timeout);
+        if (linkRequest === request) {
+          linkRequest = null;
+          button.disabled = false;
+        }
+      }
+      if (request.signal.aborted || $('maps-link').value.trim() !== text || mode !== 'link') return false;
     }
-    const result = parseMapsTarget(url.href);
+    const result = parseMapsTarget(href);
     if (result.place) {
       pendingPin = result.place;
       $('pin-slot').hidden = false;
@@ -896,6 +934,7 @@ function importLink() {
     renderStops(result.stops.slice(1,-1));
     setPin('origin',result.stops[0]);
     setPin('destination',result.stops.at(-1));
+    linkStatus('');
     switchMode('manual');
     setStatus(stopFields.length ? 'Imported the trip and ' + stopFields.length + (stopFields.length === 1 ? ' stop.' : ' stops.') : 'Imported your origin and destination.');
     fitMap();
@@ -903,6 +942,10 @@ function importLink() {
     if (unpinned) $(unpinned).focus();
     return true;
   } catch (error) {
+    if (shortHref) {
+      open.href = shortHref;
+      open.hidden = false;
+    }
     linkStatus(error.message,true);
     return false;
   }
@@ -1053,7 +1096,8 @@ function renderRecords() {
 
 async function calculateTrip(event) {
   event.preventDefault();
-  if (locked || mode === 'link' && !importLink()) return;
+  if (locked || linkRequest) return;
+  if (mode === 'link' && !await importLink()) return;
   const scheduled = $('departure-mode').value === 'later';
   const departure = scheduled ? new Date($('departure').value + ':00+08:00') : new Date();
   if (!Number.isFinite(departure.getTime()) || scheduled && departure <= new Date()) {
@@ -1133,7 +1177,8 @@ const info = {
   About:['FuelRoute PH estimates fuel use and travel cost for trips in the Philippines. It is free to use and built by Jeziel Camara.'],
   Privacy:[
     'FuelRoute stores trip history and preferences in this browser. TomTom keys are stored for the browser session. Use Trip history to export or delete saved trips.',
-    'Place searches go to Photon or TomTom. Route coordinates go to OSRM or TomTom. Open-Meteo receives coordinates for elevation. The map loads OpenStreetMap tiles and the page loads fonts and map software from external providers.'
+    'Place searches go to Photon or TomTom. Route coordinates go to OSRM or TomTom. Open-Meteo receives coordinates for elevation. The map loads OpenStreetMap tiles and the page loads fonts and map software from external providers.',
+    'When you import a short Google Maps link, Cloudflare forwards it to Google to expand it.'
   ],
   Terms:['Fuel and time are planning estimates. Check your route, pump prices and toll amounts before travel. The example uses simulated figures.']
 };
@@ -1159,10 +1204,10 @@ document.querySelectorAll('[data-pin-slot]').forEach(button => button.addEventLi
 }));
 $('import-link').addEventListener('click',importLink);
 $('maps-link').addEventListener('input',() => {
+  cancelLinkImport();
   pendingPin = null;
   $('pin-slot').hidden = true;
   $('short-link').hidden = true;
-  linkStatus('');
 });
 $('trip-form').addEventListener('input',markStale);
 $('trip-form').addEventListener('submit',calculateTrip);
