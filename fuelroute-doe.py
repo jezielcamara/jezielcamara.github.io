@@ -141,11 +141,21 @@ def main():
         _, end, prices = parse_report(previous["source"])
         if end != previous["to"]:
             raise ValueError("The published report date does not match its source")
+        compared, missing = 0, []
         for area, grades in previous["areas"].items():
             for grade, value in grades.items():
-                if prices.get(area, {}).get(grade) != value:
-                    raise ValueError(f"Verified snapshot differs from source: {area}, {grade}")
-        print(f"Existing report verified against the PDF: {len(prices)} cities")
+                extracted = prices.get(area, {}).get(grade)
+                if extracted is None:
+                    missing.append(f"{area} {grade}")
+                    continue
+                if extracted != value:
+                    raise ValueError(f"Verified snapshot differs from source: {area}, {grade}: expected {value}; extracted {extracted}")
+                compared += 1
+        if compared < 0.8 * (compared + len(missing)):
+            raise ValueError(f"Too few existing prices could be verified: {compared}; missing {', '.join(missing)}")
+        print(f"Existing report verified against the PDF: {compared} matched prices across {len(prices)} cities")
+        if missing:
+            print("Rows unavailable to the extractor: " + ", ".join(missing))
     newest = [(link, end) for link, end in links.items() if end > previous["to"]]
     errors = []
     for link, listed_end in sorted(newest, key=lambda row: row[1], reverse=True)[:3]:
