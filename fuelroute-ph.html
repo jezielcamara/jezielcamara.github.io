@@ -223,6 +223,27 @@
       --panel: 374px;
     }
     #workspace { width: 100%; padding: 0; min-height: calc(100vh - 65px); }
+    header { background: #fffdf9; }
+    .topbar { grid-template-columns: 1fr auto; }
+    .topbar .site-nav { align-items: center; }
+    .site-nav a, .footer-links a { display: inline-flex; align-items: center; text-decoration: none; }
+    .site-nav a { min-height: 44px; font-size: .9rem; font-weight: 600; }
+    .site-nav a:hover, .footer-links a:hover { text-decoration: underline; }
+    .site-nav #report { color:#214d48; background:#e1efea; border:0; border-radius:9px; padding:0 12px; min-height:40px; font-weight:650; }
+    #traffic-impact { color:#285e59; margin-top:5px; }
+    #feedback-confirmation { color:#205849; margin-top:5px; }
+    #price-update:empty { display:none; }
+    .maplibregl-marker.spot { box-shadow:0 1px 0 2px #fff, 0 4px 12px #19323545; }
+    .maplibregl-marker.spot.pin-b { background:#875038; }
+    @media (prefers-reduced-motion: no-preference) {
+      #results:not([hidden]) { animation: result-in .22s ease-out; }
+      #trip-form:not([hidden]) { animation: result-in .18s ease-out; }
+      dialog[open] { animation: result-in .18s ease-out; }
+      .spot { animation: pin-in .28s cubic-bezier(.21,.64,.35,1); }
+      .btn, .text-btn, .site-nav a { transition: color .16s, background-color .16s; }
+      @keyframes result-in { from { opacity:0; scale:.99; } to { opacity:1; scale:1; } }
+      @keyframes pin-in { from { opacity:0; scale:.65; } to { opacity:1; scale:1; } }
+    }
     .topbar { min-height: 65px; }
     .topbar .site-nav { gap: 18px; }
     .topbar .site-nav button { min-height: 50px; }
@@ -287,6 +308,9 @@
     @media (max-width: 760px) {
       .topbar { min-height: 56px; }
       .topbar .site-nav button { min-height: 44px; }
+      .topbar .site-nav { gap: 9px; }
+      .topbar .site-nav a, .topbar .site-nav button { font-size: .78rem; }
+      .site-nav #report { padding-inline:7px; }
       #planner { height: calc(100dvh - 56px); min-height: 400px; }
       #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 56%; border-radius: 19px; }
       .panel-head { padding: 5px 12px 3px 13px; }
@@ -305,6 +329,10 @@
       #planner #results .summary dd { font-size: clamp(1rem, 5vw, 1.5rem); }
       #planner #results .summary dt { font-size: .7rem; }
     }
+    @media (max-width: 380px) {
+      .topbar .brand-mark { display:none; }
+      .topbar .site-nav { gap: 6px; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
   </style>
 </head>
@@ -313,11 +341,10 @@
   <header>
     <div class="wrap topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>FuelRoute <b>PH</b></span></div>
-      <nav class="site-nav" aria-label="Main pages">
-        <button type="button" data-view="planner" aria-current="page">Planner</button>
-        <button type="button" data-view="history">Trip history</button>
+      <nav class="site-nav" aria-label="Help and information">
+        <button type="button" id="report">Report a problem</button>
+        <a href="fuelroute-privacy.html">Privacy &amp; Terms</a>
       </nav>
-      
     </div>
   </header>
 
@@ -441,10 +468,10 @@
               <div><dt>Drive time</dt><dd><span id="drive-time"></span></dd></div>
               <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
-            <p class="small" id="result-source" role="status"></p>
+            <p class="small" id="result-source" role="status"></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
             <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
             <div class="lower-actions">
-              <button class="btn" type="button" id="log">Log measured fuel</button>
+              <button class="btn" type="button" id="log">Share actual fuel used</button>
               <button class="text-btn" type="button" id="toggle-toll" aria-expanded="false" aria-controls="toll-entry">Add toll amount</button>
               <p class="small" id="toll-total">Tolls excluded</p>
             </div>
@@ -458,21 +485,6 @@
       </div>
     </section>
 
-    <section id="history" aria-labelledby="history-title" hidden>
-      <div class="intro"><div><h1 id="history-title" tabindex="-1">Trip history</h1><p>Compare what you expected to use with what you measured.</p></div></div>
-      <div class="history-grid">
-        <aside class="surface history-aside">
-          <h2>Personal calibration</h2>
-          <p class="small" id="calibration">0 of 3 measured trips</p>
-          <p>Log a few comparable trips to see how the estimate matches your driving.</p>
-        </aside>
-        <section class="surface history-list" aria-labelledby="saved-title">
-          <div class="history-header"><h2 id="saved-title">Saved trips</h2><button class="btn" type="button" id="export" hidden>Export CSV</button></div>
-          <div id="records"></div>
-          <p class="small">Your trip history is saved in this browser.</p>
-        </section>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -480,9 +492,9 @@
       <p>Free to use · Built by Jeziel Camara</p>
       <div class="footer-links">
         <button class="text-btn" type="button" data-info="About">About</button>
-        <button class="text-btn" type="button" data-info="Privacy">Privacy</button>
-        <button class="text-btn" type="button" data-info="Terms">Terms</button>
-        <button class="text-btn" type="button" id="report">Report a problem</button>
+        <a class="text-btn" href="fuelroute-privacy.html#privacy">Privacy</a>
+        <a class="text-btn" href="fuelroute-privacy.html#terms">Terms</a>
+        <button class="text-btn" type="button" id="data-settings">Data settings</button>
         <button class="text-btn" type="button" data-info="Donate">Donate</button>
       </div>
     </div>
@@ -512,7 +524,7 @@
     <form id="report-form" class="group">
       <div class="dialog-head"><h2 id="report-title">Report a problem</h2><button type="button" class="text-btn" data-close="report-dialog">Close</button></div>
       <label>What went wrong?<select id="report-category"><option value="location">Location search or pin</option><option value="route">Route or traffic</option><option value="price">Fuel price</option><option value="estimate">Fuel estimate</option><option value="display">Display or controls</option></select></label>
-      <p class="small">Sends the issue category and app version.</p>
+      <p class="small">Shares the issue category, app version, and whether traffic was used.</p>
       <button class="btn primary" type="submit">Send report</button>
       <p class="small" id="report-status" role="status"></p>
     </form>
@@ -521,20 +533,36 @@
     <div class="dialog-head"><h2 id="info-title"></h2><button class="text-btn" type="button" aria-label="Close information" data-close="info-dialog">Close</button></div>
     <div id="info-copy" class="dialog-body"></div>
   </dialog>
+  <dialog id="data-dialog" aria-labelledby="data-title">
+    <div class="dialog-head"><h2 id="data-title">Data settings</h2><button type="button" class="text-btn" data-close="data-dialog">Close</button></div>
+    <div class="group">
+      <label class="check"><input type="checkbox" id="usage-consent">Share optional usage counts</label>
+      <p class="small">Counts actions such as estimates and errors. See <a href="fuelroute-privacy.html#analytics">what gets sent</a>.</p>
+      <div class="group" id="old-history-actions" hidden>
+        <p>There are older trip records on this device.</p>
+        <button type="button" class="btn" id="export-old">Export old records</button>
+        <button type="button" class="text-btn" id="clear-old">Clear old records</button>
+      </div>
+      <p id="data-status" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="log-dialog" aria-labelledby="log-title">
     <form id="log-form">
-      <div class="dialog-head"><div><h2 id="log-title">Log measured fuel</h2><p class="small" id="log-label"></p></div><button class="text-btn" type="button" data-close="log-dialog">Close</button></div>
+      <div class="dialog-head"><div><h2 id="log-title">Share actual fuel used</h2><p class="small" id="log-label"></p></div><button class="text-btn" type="button" data-close="log-dialog">Close</button></div>
       <div class="group">
-        <label>Measured fuel (L)<input id="actual" type="number" inputmode="decimal" min=".01" max="10000" step=".01" required></label>
-        <label class="check" id="share-trip-choice" hidden><input type="checkbox" id="share-trip">Share fuel measurements to improve estimates</label>
-        <p class="small" id="share-trip-detail" hidden>Shares distance band, fuel used, fuel estimate, vehicle category, traffic source and model version.</p>
-        <label>Trip date (PHT)<input id="trip-date" type="date" required></label>
+        <label>Fuel used (L)<input id="actual" type="number" inputmode="decimal" min=".01" max="10000" step=".01" required></label>
+        <label>How did you measure it?<select id="measurement-method" required><option value="">Choose a method</option><option value="dashboard">Dashboard trip reading</option><option value="obd">OBD trip reading</option><option value="refill">Full-tank refill measurement</option><option value="estimate">Rough estimate</option></select></label>
+        <div class="split">
+          <label>Drive time (minutes, optional)<input id="actual-minutes" type="number" min="1" max="2880" inputmode="numeric"></label>
+          <label>Road conditions<select id="road-condition"><option value="unknown">Unsure</option><option value="clear">Mostly clear</option><option value="mixed">Some slowdowns</option><option value="stop-go">Stop-and-go</option></select></label>
+        </div>
+        <p class="small" id="share-trip-detail"></p>
+        <label class="check"><input type="checkbox" id="share-trip" required>I agree to share this measurement.</label>
         <p class="small" id="log-status" role="status"></p>
       </div>
-      <div class="dialog-actions"><button class="btn primary" type="submit">Save trip</button></div>
+      <div class="dialog-actions"><button class="btn primary" type="submit">Send measurement</button></div>
     </form>
   </dialog>
-
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -881,13 +909,6 @@ const median = values => {
   const i = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[i] : (sorted[i - 1] + sorted[i]) / 2;
 };
-function calibrate(records, profile) {
-  const ratios = records.filter(row => row.profile === profile && row.base > 0 && row.actual > 0)
-    .map(row => row.actual / row.base);
-  if (ratios.length < 3) return { count: ratios.length, factor: 1 };
-  return { count: ratios.length, factor: median(ratios),
-    error: median(ratios.map((r, i) => Math.abs(median(ratios.filter((_, j) => i !== j)) / r - 1))) };
-}
 function model(segments, vehicle, config) {
   const mass = vehicle.mass + config.load, g = 9.80665;
   const joules = vehicle.energy * 1e6, divisor = joules * vehicle.efficiency;
@@ -958,7 +979,7 @@ function normalizeTomTom(route) {
     toll: route.sections?.some(s => ['TOLL','TOLL_ROAD'].includes(s.sectionType)),
     ferry: route.sections?.some(s => s.sectionType === 'FERRY'),
     freeflow: sum.noTrafficTravelTimeInSeconds, historical: sum.historicTrafficTravelTimeInSeconds,
-    liveDelay: sum.trafficDelayInSeconds };
+    liveDelay: sum.trafficDelayInSeconds, trafficSections: (route.sections || []).filter(section => section.sectionType === 'TRAFFIC') };
 }
 function normalizeOSRM(route) {
   const path = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
@@ -1073,6 +1094,23 @@ function usableRoutes(routes = []) {
   return routes.filter(route => route.path.length > 1 && route.time.at(-1) > 0 && route.distance.at(-1) > 0).slice(0,3);
 }
 
+function referenceSegments(segments,route,time) {
+  const elapsed = route.time.at(-1);
+  if (!Number.isFinite(time) || time <= 0 || !Number.isFinite(elapsed) || elapsed <= 0) return null;
+  const scale = time / elapsed;
+  return segments.map(segment => ({...segment,s:segment.s * scale}));
+}
+
+function renderTrafficImpact(route) {
+  const output = $('traffic-impact');
+  output.hidden = estimateStale || !Number.isFinite(route.freeflowFuel);
+  if (output.hidden) return;
+  const minutes = Math.round((route.time.at(-1) - route.freeflow) / 60);
+  const liters = route.result.liters - route.freeflowFuel;
+  const delta = (value,digits) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(digits);
+  output.textContent = delta(minutes,0) + ' min · ' + delta(liters,2) + ' L vs. estimated free-flow. Comparison uses modeled speeds.';
+}
+
 const terrainCache = new Map();
 async function terrain(groups) {
   const hash = point => point.map(value => value.toFixed(5)).join(',');
@@ -1130,7 +1168,6 @@ let automaticArea = true;
 let cachedFuelReport = null;
 const priceBook = load('localStorage','prices',{});
 const legacyVehicles = load('localStorage','profiles',{});
-let records = load('localStorage','history',[]);
 let snapshot, selected = 0, logging = null, locked = false;
 const labels = {rolling:'Rolling resistance',drag:'Air resistance',grade:'Elevation',acceleration:'Acceleration and stops',engine:'Base engine fuel',ac:'Air conditioning',economy:'Your fuel economy'};
 
@@ -1167,7 +1204,6 @@ function chooseVehicle(car) {
   $('vehicle-dialog').close();
   $('vehicle').focus();
   markStale();
-  renderRecords();
 }
 
 function renderCarOptions() {
@@ -1189,23 +1225,20 @@ function inputs() {
   const vehicle = {...PROFILES[type], ...(id === carCatalog[0].id ? legacyVehicles[type] : {}), ...chosenCar.model};
   const economy = id === 'custom' ? {combined:chosenCar.combined,city:chosenCar.city,highway:chosenCar.highway} : null;
   const load = $('load').value === '' ? Number($('passengers').value) * 75 + Number($('luggage').value) : Number($('load').value);
-  const signature = id === carCatalog[0].id
-    ? [1,type,...Object.values(vehicle)]
-    : [2,id,type,...Object.values(vehicle),economy, id === 'custom' ? chosenCar.name : ''];
   return {
-    type, vehicle, group:chosenCar.group, economy, profile:JSON.stringify(signature),
+    type, vehicle, group:chosenCar.group, economy,
     price:Number($('price').value), load, ac:$('ac').checked ? 1 : 0,
     urban:30, stopRate:15, dwell:20
   };
 }
 
-function estimateFuel(segments,config) {
+function estimateFuel(segments,config,freeflow = null) {
   if (!config.economy) return model(segments,config.vehicle,config);
   const {combined,city,highway} = config.economy;
-  const reference = model(segments,config.vehicle,{...config,load:75,ac:1});
+  const reference = model(freeflow || segments,config.vehicle,{...config,load:75,ac:1});
   const adjusted = model(segments,config.vehicle,config);
-  // Personal trip economy already includes typical traffic, load and A/C.
-  const fuel = segments.reduce((liters,segment) => {
+  // Apply the modeled departure conditions relative to the comparison profile.
+  const fuel = (freeflow || segments).reduce((liters,segment) => {
     const rate = segment.m / segment.s * 3.6 < 55 ? city ?? combined : highway ?? combined;
     return liters + segment.m / 1000 / rate;
   },0);
@@ -1442,20 +1475,6 @@ function switchMode(next) {
   });
 }
 
-function displayView(view) {
-  const planner = view === 'planner';
-  document.body.classList.toggle('view-history',!planner);
-  $('planner').hidden = !planner;
-  $('history').hidden = planner;
-  document.querySelectorAll('[data-view]').forEach(button => {
-    if (button.dataset.view === view) button.setAttribute('aria-current','page');
-    else button.removeAttribute('aria-current');
-  });
-  if (planner && mapReady) requestAnimationFrame(() => { resizeMap(); fitMap(); });
-  if (!planner) renderRecords();
-  $(view + '-title').focus();
-}
-
 function linkStatus(message,error = false) {
   const note = $('link-status');
   note.hidden = !message;
@@ -1472,6 +1491,8 @@ function markStale() {
   $('map-foot').textContent = 'Calculate again to update the route.';
   $('map-legend').hidden = true;
   $('log').hidden = true;
+  $('traffic-impact').hidden = true;
+  $('feedback-confirmation').hidden = true;
   renderMapRoutes();
 }
 
@@ -1601,6 +1622,7 @@ async function importLink() {
       if (request.signal.aborted || $('maps-link').value.trim() !== text || mode !== 'link') return false;
     }
     const result = parseMapsTarget(href);
+    trackUsage('maps_link_imported');
     if (result.place) {
       pendingPin = result.place;
       $('pin-slot').hidden = false;
@@ -1625,6 +1647,7 @@ async function importLink() {
       open.hidden = false;
     }
     linkStatus(error.message,true);
+    trackUsage('maps_import_failed');
     return false;
   }
 }
@@ -1676,14 +1699,13 @@ function render() {
   const {routes,config,source,from,to,via,departure,time,demo:sample} = snapshot;
   $('results').hidden = false;
   const sourceLabel = estimateStale ? 'Previous estimate' : source;
-  $('result-source').textContent = sourceLabel;
+  $('result-source').textContent = sourceLabel + (!estimateStale && snapshot.warning ? ' · ' + snapshot.warning : '');
   if (!estimateStale) {
     $('map-context').textContent = source;
     $('map-foot').textContent = sample ? 'Simulated timing and fuel use · SM City Bicutan to One Ayala'
       : from + ' to ' + to + (via ? ' via ' + via : '') + ' · Retrieved ' + local.format(time) + ' PHT';
   }
   $('map-legend').hidden = estimateStale || !mapReady || routes.length < 2;
-  const calibration = calibrate(records,config.profile);
   const fastest = Math.min(...routes.map(route => route.time.at(-1)));
   const lowest = Math.min(...routes.map(route => route.result.liters));
   $('route-choices').replaceChildren(...routes.map((route,index) => {
@@ -1696,7 +1718,7 @@ function render() {
     if (routes.length > 1 && route.time.at(-1) === fastest) tags.push('Fastest');
     if (routes.length > 1 && route.result.liters === lowest) tags.push('Lowest fuel use');
     if (tags.length) name.append(item('small',tags.join(' · ')));
-    const fuel = route.result.liters * calibration.factor;
+    const fuel = route.result.liters;
     button.append(name,item('span',formatMinutes(route.time.at(-1))),item('span',fuel.toFixed(2) + ' L'),
       item('span',php.format(fuel * config.price),'route-cost'));
     button.addEventListener('click',() => {
@@ -1708,7 +1730,7 @@ function render() {
     return button;
   }));
   const route = routes[selected];
-  const fuel = route.result.liters * calibration.factor;
+  const fuel = route.result.liters;
   const km = route.distance.at(-1) / 1000;
   selectedSummaryFuelCost = fuel * config.price;
   $('fuel-cost').textContent = php.format(selectedSummaryFuelCost);
@@ -1717,17 +1739,17 @@ function render() {
   $('distance').textContent = km.toFixed(1);
   $('toll').value = route.tollValue ?? '';
   refreshToll();
-  $('log').hidden = Boolean(sample || route.ferry || estimateStale || departure > new Date());
+  $('log').hidden = Boolean(!feedbackFeatures.pilot || snapshot.shared || sample || route.ferry || estimateStale || departure > new Date());
   $('breakdown').replaceChildren(...Object.entries(route.result.breakdown).flatMap(([key,value]) =>
     [item('dt',labels[key]),item('dd',value.toFixed(3) + ' L')]));
+  renderTrafficImpact(route);
   const arrive = new Date(departure.getTime() + route.time.at(-1) * 1000);
   const notes = [
     'Arrives ' + local.format(arrive) + ' PHT',
     (km/fuel).toFixed(1) + ' km/L',
     route.terrain ? 'Terrain sampled' : 'Flat terrain assumed',
     route.detailed ? 'Segment timing' : 'Timing apportioned by distance',
-    formatMinutes(route.result.idleSeconds) + ' modeled stationary time',
-    calibration.count >= 3 ? 'Calibrated with ' + calibration.count + ' trips' : calibration.count + ' of 3 calibration trips logged'
+    Math.round(route.result.idleSeconds / 60) + ' min estimated stationary time'
   ];
   if (route.toll) notes.push('Toll road');
   if (route.ferry) notes.push('Ferry present. Fuel assumes road travel throughout.');
@@ -1736,41 +1758,6 @@ function render() {
   if (source.startsWith('Live') && route.liveDelay > 0) notes.push('Live delay ' + formatMinutes(route.liveDelay));
   $('estimate-notes').textContent = notes.join(' · ');
   renderMapRoutes();
-}
-
-function renderRecords() {
-  const calibration = calibrate(records,inputs().profile);
-  $('calibration').textContent = calibration.count >= 3
-    ? calibration.count + ' matching trips · Fuel adjustment ×' + calibration.factor.toFixed(3)
-      + ' · Median validation error ' + (100 * calibration.error).toFixed(1) + '%'
-    : calibration.count + ' of 3 measured trips for this profile';
-  $('export').hidden = !records.length;
-  const target = $('records');
-  target.replaceChildren();
-  if (!records.length) {
-    const empty = item('div',undefined,'empty-history');
-    empty.append(item('h3','No trips logged yet'),item('p','After a drive, choose Log measured fuel on the route you took.'));
-    target.append(empty);
-    return;
-  }
-  records.slice().reverse().forEach(record => {
-    const row = item('article',undefined,'history-row');
-    const numbers = item('div',undefined,'history-numbers small');
-    numbers.append(item('span','Estimated ' + record.base.toFixed(2) + ' L'),
-      item('strong','Measured ' + record.actual.toFixed(2) + ' L'));
-    const remove = item('button','Delete trip','text-btn');
-    remove.type = 'button';
-    remove.addEventListener('click',() => {
-      if (!window.confirm('Delete this measured trip?')) return;
-      const next = records.filter(other => other.id !== record.id);
-      if (!save('localStorage','history',next)) { window.alert('Trip history could not be updated.'); return; }
-      records = next;
-      renderRecords();
-      render();
-    });
-    row.append(item('h3',record.name),item('p',record.date + ' · ' + record.type + ' · ' + record.km.toFixed(1) + ' km','small'),numbers,remove);
-    target.append(row);
-  });
 }
 
 async function calculateTrip(event) {
@@ -1786,6 +1773,8 @@ async function calculateTrip(event) {
   const calculate = $('calculate');
   locked = true;
   calculate.disabled = true;
+  trackUsage('calculation_started');
+  $('feedback-confirmation').hidden = true;
   calculate.textContent = 'Calculating…';
   setStatus('Finding places and routes…');
   const revision = inputRevision;
@@ -1825,7 +1814,7 @@ async function calculateTrip(event) {
     const avoid = $('avoid').checked;
     const {routes,provider} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
     const traffic = provider === 'TomTom';
-    const source = traffic ? scheduled ? 'Scheduled estimate · TomTom' : 'Traffic-informed · TomTom' : 'Baseline · traffic unavailable';
+    const source = traffic ? scheduled ? 'Scheduled forecast · TomTom' : 'Live traffic-informed · TomTom' : 'Baseline · traffic unavailable';
     const time = new Date();
     const groups = routes.map(resample);
     setStatus('Sampling terrain and estimating fuel…');
@@ -1833,20 +1822,25 @@ async function calculateTrip(event) {
     if (revision !== inputRevision) throw new Error('Trip inputs changed. Calculate again.');
     routes.forEach((route,index) => {
       route.terrain = Boolean(slopes[index]);
-      route.result = estimateFuel(segmentize(groups[index],slopes[index]),config);
+      const segments = segmentize(groups[index],slopes[index]);
+      const freeflow = referenceSegments(segments,route,route.freeflow);
+      const typical = referenceSegments(segments,route,route.historical) || freeflow;
+      route.result = estimateFuel(segments,config,typical);
+      if (freeflow) route.freeflowFuel = estimateFuel(freeflow,config,typical).liters;
     });
     selected = 0;
     estimateStale = false;
-    snapshot = {routes,config,source,provider,from,to,via,departure,time,stops:chosen};
+    snapshot = {routes,config,source,provider,from,to,via,departure,time,stops:chosen,warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
     render();
     if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
     fitMap();
     const warning = !traffic && avoid ? 'Toll avoidance could not be verified.' : '';
     setStatus(warning || (!traffic && scheduled ? 'Baseline speeds. Departure time changes the arrival clock.' : ''));
-    if (warning) $('result-source').textContent = source + ' · ' + warning;
+    trackUsage(traffic ? 'traffic_calculated' : 'baseline_calculated');
     $('result-title').focus({preventScroll:true});
   } catch (error) {
     setStatus(error.message,true);
+    trackUsage('calculation_failed');
   } finally {
     locked = false;
     calculate.disabled = false;
@@ -1856,17 +1850,9 @@ async function calculateTrip(event) {
 
 const info = {
   About:['FuelRoute PH estimates fuel use and travel cost for trips in the Philippines. It is free to use and built by Jeziel Camara.'],
-  Privacy:[
-    'FuelRoute keeps saved vehicles, preferences and trip history in this browser. Use Trip history to export or delete saved trips.',
-    'Place searches go to Photon. Coordinates go through Cloudflare to TomTom for routing, or directly to OSRM for baseline routing. Route coordinates go to Open-Meteo for elevation. OpenFreeMap and OpenStreetMap supply maps. Cloudflare forwards short Maps links to Google when you import one.',
-    'Optional problem reports share a category and app version. Optional fuel submissions share fuel figures, a distance band, vehicle category, traffic source and model version. FuelRoute uses those records to assess accuracy and service issues.'
-  ],
-  Terms:['Fuel and time are planning estimates. Check your route, pump prices and toll amounts before travel. The example uses simulated figures.',
-    'FuelRoute PH is free to use. © Jeziel Camara. Permission is required to sell or redistribute FuelRoute’s original code or design. Third-party maps and tools follow their own terms.'],
   Donate:['Under construction. FuelRoute PH is free for everyone.']
 };
 
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click',() => displayView(button.dataset.view)));
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click',() => switchMode(button.dataset.mode)));
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => $(button.dataset.close).close()));
 document.querySelectorAll('[data-info]').forEach(button => button.addEventListener('click',() => {
@@ -1916,17 +1902,16 @@ $('toll').addEventListener('input',() => {
   refreshToll();
 });
 $('log').addEventListener('click',() => {
-  if (!snapshot || estimateStale || snapshot.demo) return;
+  if (!feedbackFeatures.pilot || !snapshot || estimateStale || snapshot.demo) return;
   const {config,from,to,departure,provider} = snapshot;
   const route = snapshot.routes[selected];
   if (route.ferry || departure > new Date()) return;
   const km = route.distance.at(-1) / 1000;
-  logging = {profile:config.profile,type:config.type,base:route.result.liters,km,name:from + ' to ' + to};
-  measurementContext = {group:config.group,source:provider === 'TomTom' ? 'traffic' : 'baseline'};
-  $('share-trip').checked = false;
-  $('log-label').textContent = logging.name + ' · ' + km.toFixed(1) + ' km';
-  $('actual').value = '';
-  $('trip-date').value = localISO(departure).slice(0,10);
+  logging = {type:config.type,base:route.result.liters,km,group:config.group,source:provider === 'TomTom' ? 'traffic' : 'baseline',time:route.time.at(-1)};
+  pendingMeasurement = null;
+  $('log-form').reset();
+  $('log-label').textContent = from + ' to ' + to + ' · ' + km.toFixed(1) + ' km';
+  $('share-trip-detail').textContent = 'Shares ' + route.result.liters.toFixed(2) + ' estimated liters, your fuel and time readings, a distance band, vehicle category, traffic source, and how you measured.';
   $('log-status').textContent = '';
   $('log-dialog').showModal();
 });
@@ -2096,8 +2081,20 @@ function mapLines() {
   return [...others.map(route => ({route,active:false})),{route:snapshot.routes[selected],active:true}];
 }
 
+function trafficLines() {
+  if (!snapshot || estimateStale || !snapshot.source.startsWith('Live')) return [];
+  const route = snapshot.routes[selected];
+  return (route.trafficSections || []).flatMap(segment => {
+    const {startPointIndex:start,endPointIndex:end,magnitudeOfDelay:delay} = segment;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end >= route.path.length ||
+        end <= start || ![1,2,3].includes(delay)) return [];
+    return [{delay,path:route.path.slice(start,end + 1)}];
+  });
+}
+
 function markerNode(stop) {
   const node = item('span',stop.label,'spot');
+  if (stop.label === 'B') node.classList.add('pin-b');
   node.setAttribute('aria-label',stop.name);
   node.title = stop.name;
   return node;
@@ -2113,6 +2110,7 @@ function renderMapRoutes() {
       L.polyline(route.path,{color:'#fff',weight:active ? 9 : 5}).addTo(routeLayer);
       L.polyline(route.path,{color:active ? '#236e62' : '#84979b',weight:active ? 5 : 3,dashArray:active ? null : '7 6'}).addTo(routeLayer);
     });
+    trafficLines().forEach(({path,delay}) => L.polyline(path,{color:delay >= 3 ? '#a73337' : '#be671d',weight:5}).addTo(routeLayer));
     stops.forEach(stop => {
       const icon = L.divIcon({html:markerNode(stop),className:'fuel-pin',iconSize:[32,32],iconAnchor:[16,16]});
       L.marker(stop.point,{icon,title:stop.name,alt:stop.name}).addTo(routeLayer);
@@ -2123,6 +2121,12 @@ function renderMapRoutes() {
     type:'FeatureCollection',
     features:lines.map(({route,active}) => ({
       type:'Feature',properties:{active},geometry:{type:'LineString',coordinates:route.path.map(([lat,lng]) => [lng,lat])}
+    }))
+  });
+  map.getSource('route-traffic')?.setData({
+    type:'FeatureCollection',
+    features:trafficLines().map(({path,delay}) => ({
+      type:'Feature',properties:{delay},geometry:{type:'LineString',coordinates:path.map(([lat,lng]) => [lng,lat])}
     }))
   });
   markers.forEach(marker => marker.remove());
@@ -2223,6 +2227,16 @@ async function loadMap() {
     if (!response.ok) throw new Error();
     const style = await response.json();
     style.layers = style.layers.filter(layer => !/^(poi|building|housenumber|aeroway|transit|landuse_label)/i.test(layer['source-layer'] || layer.id));
+    style.layers.forEach(layer => {
+      const source = layer['source-layer'];
+      if (layer.type === 'background') layer.paint = {...layer.paint,'background-color':'#f5f1e6'};
+      if (layer.type === 'fill' && source === 'water') layer.paint = {...layer.paint,'fill-color':'#a9cfe1'};
+      if (layer.type === 'fill' && ['park','landcover'].includes(source)) layer.paint = {...layer.paint,'fill-color':'#c5ddba'};
+      if (layer.type === 'line' && source === 'waterway') layer.paint = {...layer.paint,'line-color':'#93c2d9'};
+      if (layer.type === 'line' && /motorway|trunk|primary/.test(layer.id) && !layer.id.includes('casing')) {
+        layer.paint = {...layer.paint,'line-color':'#f2d79c'};
+      }
+    });
     map = new maplibregl.Map({
       container:'map',style,center:defaultCenter.slice().reverse(),zoom:11,
       attributionControl:false,dragRotate:false,pitchWithRotate:false
@@ -2241,12 +2255,20 @@ async function loadMap() {
         'line-color':'#879b9c','line-width':3,'line-dasharray':[2,2]}});
       map.addLayer({...common,id:'fuelroute-outline',filter:isActive,paint:{'line-color':'#fff','line-width':9}});
       map.addLayer({...common,id:'fuelroute-active',filter:isActive,paint:{'line-color':'#236e62','line-width':5}});
+      map.addSource('route-traffic',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+      map.addLayer({...common,source:'route-traffic',id:'fuelroute-traffic',paint:{
+        'line-color':['case',['>=',['get','delay'],3],'#a73337','#be671d'],'line-width':6}});
       activateMap();
     });
   } catch {
     loadRasterMap();
   }
 }
+
+matchMedia('(max-width: 760px)').addEventListener('change',event => {
+  if (event.matches && !$('results').hidden && !estimateStale) collapsePanel(true);
+  requestAnimationFrame(() => { resizeMap(); fitMap(); });
+});
 
 function collapsePanel(collapse) {
   if (collapse && $('trip-form').contains(document.activeElement)) $('toggle-panel').focus({preventScroll:true});
@@ -2286,17 +2308,18 @@ function demo() {
 }
 
 
-const modelVersion = 'map-planner-1';
+const modelVersion = 'map-planner-2';
 const feedbackFeatures = {pilot:false};
-let measurementContext;
-let pendingReport;
+let pendingReport, pendingMeasurement;
 
 function pilotPayload(log,actual) {
   const distance = log.km < 10 ? 'under10' : log.km < 30 ? '10to29' : log.km < 100 ? '30to99' : '100plus';
   return {
-    id:crypto.randomUUID(),version:modelVersion,distance,
-    group:measurementContext?.group || 'other',source:measurementContext?.source || 'baseline',
-    fuel:log.type,estimate:Number(log.base.toFixed(2)),actual
+    id:crypto.randomUUID(),version:modelVersion,distance,group:log.group,source:log.source,
+    fuel:log.type,estimate:Number(log.base.toFixed(2)),actual,
+    method:$('measurement-method').value, road:$('road-condition').value,
+    estimatedMinutes:Math.max(1,Math.round(log.time / 60)),
+    actualMinutes:Number($('actual-minutes').value) || null
   };
 }
 
@@ -2308,13 +2331,21 @@ async function sendFeedback(path,payload) {
   if (!response.ok) throw new Error('Feedback unavailable');
 }
 
-async function sendMeasurement(payload) {
-  try {
-    await sendFeedback('/measurement',payload);
-    setStatus('Measured trip saved and shared.');
-  } catch {
-    setStatus('Trip saved here. Sharing was unavailable.',true);
-  }
+function trackUsage(event) {
+  if (load('localStorage','usage-consent',false) !== true) return;
+  sendFeedback('/usage',{event,version:modelVersion}).catch(() => {});
+}
+
+function updateDataControls() {
+  const records = load('localStorage','history',[]);
+  $('old-history-actions').hidden = !Array.isArray(records) || !records.length;
+  $('usage-consent').checked = load('localStorage','usage-consent',false) === true;
+}
+
+function openDataSettings() {
+  updateDataControls();
+  $('data-status').textContent = '';
+  if (!$('data-dialog').open) $('data-dialog').showModal();
 }
 
 function initFeedback() {
@@ -2322,14 +2353,68 @@ function initFeedback() {
     .then(response => response.ok ? response.json() : {})
     .then(({pilot}) => {
       feedbackFeatures.pilot = pilot === true;
-      $('share-trip-choice').hidden = !feedbackFeatures.pilot;
-      $('share-trip-detail').hidden = !feedbackFeatures.pilot;
+      if (snapshot) render();
     }).catch(() => {});
+  trackUsage('planner_opened');
   $('report').addEventListener('click',() => $('report-dialog').showModal());
+  $('data-settings').addEventListener('click',openDataSettings);
+  if (location.hash === '#data-settings') openDataSettings();
+  $('usage-consent').addEventListener('change',() => {
+    const on = $('usage-consent').checked;
+    if (!save('localStorage','usage-consent',on)) {
+      $('usage-consent').checked = !on;
+      $('data-status').textContent = 'Your browser could not save the preference.';
+      return;
+    }
+    $('data-status').textContent = on ? 'Optional usage counts enabled.' : 'Optional usage counts disabled.';
+    if (on) trackUsage('planner_opened');
+  });
+  $('export-old').addEventListener('click',() => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(load('localStorage','history',[]),null,2)],{type:'application/json'}));
+    const download = item('a');
+    download.href = url;
+    download.download = 'fuelroute-old-trip-records.json';
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  });
+  $('clear-old').addEventListener('click',() => {
+    if (!confirm('Delete the old trip records on this device? You can export a copy first.')) return;
+    if (save('localStorage','history',[])) {
+      updateDataControls();
+      $('data-status').textContent = 'Old trip records cleared.';
+    } else $('data-status').textContent = 'Could not clear the old records.';
+  });
+  $('log-form').addEventListener('submit',async event => {
+    event.preventDefault();
+    if (!logging || !feedbackFeatures.pilot || !$('share-trip').checked) return;
+    const button = event.submitter;
+    const payload = pilotPayload(logging,Number($('actual').value));
+    const fingerprint = JSON.stringify({...payload,id:null});
+    if (pendingMeasurement?.fingerprint !== fingerprint) pendingMeasurement = {id:payload.id,fingerprint};
+    payload.id = pendingMeasurement.id;
+    button.disabled = true;
+    $('log-status').textContent = 'Sending measurement…';
+    try {
+      await sendFeedback('/measurement',payload);
+      $('log-dialog').close();
+      $('feedback-confirmation').hidden = false;
+      $('feedback-confirmation').textContent = 'Thanks. Your fuel measurement was shared.';
+      $('log').hidden = true;
+      snapshot.shared = true;
+      trackUsage('measurement_shared');
+    } catch {
+      $('log-status').textContent = 'Could not send your measurement. Your entries are ready to retry.';
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('report-form').addEventListener('submit',async event => {
     event.preventDefault();
     const category = $('report-category').value;
-    if (pendingReport?.category !== category) pendingReport = {id:crypto.randomUUID(),category,version:modelVersion};
+    const source = snapshot?.provider === 'TomTom' ? 'traffic' : snapshot?.provider === 'OSRM' ? 'baseline' : 'none';
+    if (pendingReport?.category !== category || pendingReport?.source !== source) {
+      pendingReport = {id:crypto.randomUUID(),category,version:modelVersion,source};
+    }
     const button = event.submitter;
     button.disabled = true;
     $('report-status').textContent = 'Sending report…';
@@ -2337,8 +2422,9 @@ function initFeedback() {
       await sendFeedback('/report',pendingReport);
       pendingReport = null;
       $('report-status').textContent = 'Thanks. Your report was sent.';
+      trackUsage('report_sent');
     } catch {
-      $('report-status').textContent = 'Couldn’t send your report. Try again later.';
+      $('report-status').textContent = 'Could not send your report. Try again later.';
     } finally {
       button.disabled = false;
     }
@@ -2346,32 +2432,10 @@ function initFeedback() {
 }
 
 
-$('log-form').addEventListener('submit',event=>{
-  event.preventDefault();
-  const date=$('trip-date').value;
-  if(!logging || !date || date>localISO(new Date()).slice(0,10)) { $('log-status').textContent='Use the date of a completed trip.';return; }
-  const next=[...records,{...logging,date,actual:Number($('actual').value),id:Date.now()+':'+Math.random()}];
-  if(!save('localStorage','history',next)) { $('log-status').textContent='The browser could not save this trip.';return; }
-  records=next; const share=$('share-trip').checked && feedbackFeatures.pilot; const payload=share ? pilotPayload(logging,Number($('actual').value)) : null; $('log-dialog').close(); renderRecords(); render(); setStatus('Measured trip saved on this device.'); if(payload) sendMeasurement(payload);
-});
-$('export').addEventListener('click',()=>{
-  const quote=value=>{
-    let v=String(value);
-    if(/^[\s]*[=+\-@]/.test(v))v="'"+v;
-    return '"'+v.replaceAll('"','""')+'"';
-  };
-  const rows=[['Date (PHT)','Trip','Fuel type','Distance (km)','Base liters','Measured liters','Profile'],
-    ...records.map(row=>[row.date,row.name,row.type,row.km,row.base,row.actual,row.profile])];
-  const url=URL.createObjectURL(new Blob([rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  const a=item('a'); a.href=url; a.download='FuelRoute-PH-trips.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
-
-
 initVehicleAndPrice();
 initPlaceInteraction();
 initFeedback();
 document.addEventListener('DOMContentLoaded',loadMap);
-renderRecords();
 </script>
 </body>
 </html>

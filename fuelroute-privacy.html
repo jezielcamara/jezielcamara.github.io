@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See what FuelRoute PH uses to calculate trips, what you can choose to share, and how to manage your data.">
+  <title>Privacy &amp; Terms | FuelRoute PH</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f3f7f4; color:#193235; font:1rem/1.6 system-ui,sans-serif; }
+    main { max-width:780px; margin:auto; padding:30px clamp(16px,4vw,38px) 52px; }
+    h1,h2 { line-height:1.18; }
+    h1 { font-size:clamp(2rem,6vw,3.1rem); margin:.55em 0 .27em; letter-spacing:-.04em; }
+    h2 { font-size:1.25rem; margin:1.45em 0 .55em; }
+    a { color:#185c50; text-underline-offset:3px; }
+    a:focus-visible { outline:2px solid #185c50; outline-offset:3px; }
+    nav { display:flex; flex-wrap:wrap; gap:8px 18px; margin-block:14px; }
+    .policy { padding:5px clamp(15px,4vw,30px) 24px; border-radius:20px; background:#fffdf9; }
+    .meta { color:#425d58; }
+    li + li { margin-top:6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="fuelroute-ph.html">Back to FuelRoute PH</a>
+    <h1>Privacy &amp; Terms</h1>
+    <p class="meta">Effective November 26, 2026 · Operated by Jeziel Camara</p>
+    <nav aria-label="Contents">
+      <a href="#privacy">Privacy</a><a href="#analytics">Usage analytics</a><a href="#rights">Your choices and rights</a><a href="#terms">Terms</a>
+    </nav>
+    <article class="policy">
+      <h2 id="privacy">Privacy notice</h2>
+      <p>FuelRoute PH uses your trip inputs to estimate driving time, fuel, and cost. It keeps saved vehicles, manually entered prices, and your optional usage preference in your browser. Use <a href="fuelroute-ph.html#data-settings">Data settings</a> to export or clear any trip records saved by an earlier version.</p>
+      <ul>
+        <li><strong>Place search and routing.</strong> Photon receives place searches. Cloudflare forwards route coordinates and departure settings to TomTom when available, and the browser sends route coordinates to OSRM for baseline routing. Open-Meteo receives route samples for elevation. OpenFreeMap and OpenStreetMap supply map data. Cloudflare forwards a short Google Maps link to Google only when you import it.</li>
+        <li><strong>Fuel prices.</strong> The app reads public DOE reports through a dataset published on GitHub. It looks up the refueling area and grade in the browser.</li>
+        <li><strong>Reports and optional measurements.</strong> An issue report sends its category, routing source, and app version. If you choose to share a measurement, FuelRoute receives estimated and actual fuel used, a distance band, vehicle category, fuel type, estimated and optional actual duration, routing source, driving conditions, and measurement method. The form previews the details. The app stores submissions in an access-restricted Cloudflare D1 database with their submission date for up to 180 days under its scheduled cleanup.</li>
+        <li><strong>Hosting and providers.</strong> GitHub Pages hosts the site. Cloudflare and the other providers process the requests they receive to deliver their services, including ordinary network metadata according to their own policies. FuelRoute’s feedback and usage tables exclude precise trip locations, Maps URLs, plate numbers, and account identities.</li>
+      </ul>
+      <h2 id="analytics">Optional usage analytics</h2>
+      <p>Enable or disable usage counts in <a href="fuelroute-ph.html#data-settings">Data settings</a>. When enabled, FuelRoute counts actions such as opening the planner, calculating a route, an import succeeding or failing, and submitting feedback. Cloudflare D1 stores daily totals by action and app version for up to 90 days. These counts help find failures and improve the planner.</p>
+      <h2 id="rights">Your choices and rights</h2>
+      <p>Reporting, fuel contributions, and usage counts are optional. You can disable future usage counts at any time. For questions or requests regarding access, correction, objection, or deletion, contact operator <a href="https://github.com/jezielcamara">Jeziel Camara</a> through his public profile. For privacy inquiries, start by asking for a private channel to discuss the request.</p>
+      <p>For information on Philippine privacy rights and complaints, visit the <a href="https://privacy.gov.ph/">National Privacy Commission</a>.</p>
+      <h2 id="terms">Terms of use</h2>
+      <p>FuelRoute PH is free to use. Route, fuel, pump price, and arrival figures are planning estimates. Check actual prices, tolls, and road conditions before travel. Live or scheduled traffic depends on provider availability. The example uses simulated figures.</p>
+      <p>© Jeziel Camara. Obtain permission to redistribute or sell FuelRoute’s original code or design. Third-party data, maps, and software follow their respective licenses and terms. See the in-app map attribution and the report link beside the displayed DOE prices.</p>
+    </article>
+  </main>
+</body>
+</html>
