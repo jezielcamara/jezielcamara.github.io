@@ -2,6 +2,7 @@
 import datetime as dt
 import io
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -114,8 +115,9 @@ def main():
         if urlsplit(link).hostname in HOSTS and urlsplit(link).path.lower().endswith(".pdf"):
             links.append(link)
     errors = []
+    verify_existing = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     for link in list(dict.fromkeys(links))[:4]:
-        if link == previous["source"]:
+        if link == previous["source"] and not verify_existing:
             break
         try:
             with pdfplumber.open(io.BytesIO(fetch(link))) as pdf:
@@ -123,11 +125,18 @@ def main():
                 if "NCR" not in header.upper():
                     raise ValueError("Expected an NCR report")
                 start, end = period(header)
-                if end <= previous["to"]:
+                if end < previous["to"] or end == previous["to"] and not verify_existing:
                     print("No newer report in the DOE index")
                     return
                 tables = [table for page in pdf.pages for table in page.extract_tables()]
                 prices = read_prices(tables)
+                if end == previous["to"]:
+                    for area, grades in previous["areas"].items():
+                        for grade, value in grades.items():
+                            if prices.get(area, {}).get(grade) != value:
+                                raise ValueError(f"Verified snapshot differs from source: {area}, {grade}")
+                    print(f"Existing report verified against the PDF: {len(prices)} cities")
+                    return
         except (ValueError, OSError) as error:
             errors.append(str(error))
             continue
