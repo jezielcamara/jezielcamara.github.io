@@ -5,18 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="See what FuelRoute PH uses to calculate trips, what you can choose to share, and how to manage your data.">
   <title>Privacy &amp; Terms | FuelRoute PH</title>
+  <script>
+    let theme;
+    try { theme = localStorage.getItem('fuelroute-theme'); } catch {}
+    document.documentElement.dataset.theme = theme === 'dark' ||
+      (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  </script>
   <style>
+    :root { color-scheme:light; --canvas:#f0f2f5; --ink:#24262c; --quiet:#545d6c; --surface:#ffffff; --link:#2048c5; }
+    :root[data-theme="dark"] { color-scheme:dark; --canvas:#17181b; --ink:#f1f2f4; --quiet:#b9bdc9; --surface:#222327; --link:#adc0ff; }
     * { box-sizing:border-box; }
-    body { margin:0; background:#f3f7f4; color:#193235; font:1rem/1.6 system-ui,sans-serif; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font:1rem/1.6 system-ui,sans-serif; }
     main { max-width:780px; margin:auto; padding:30px clamp(16px,4vw,38px) 52px; }
     h1,h2 { line-height:1.18; }
     h1 { font-size:clamp(2rem,6vw,3.1rem); margin:.55em 0 .27em; letter-spacing:-.04em; }
     h2 { font-size:1.25rem; margin:1.45em 0 .55em; }
-    a { color:#185c50; text-underline-offset:3px; }
-    a:focus-visible { outline:2px solid #185c50; outline-offset:3px; }
+    a { color:var(--link); text-underline-offset:3px; }
+    a:focus-visible { outline:2px solid var(--link); outline-offset:3px; }
     nav { display:flex; flex-wrap:wrap; gap:8px 18px; margin-block:14px; }
-    .policy { padding:5px clamp(15px,4vw,30px) 24px; border-radius:20px; background:#fffdf9; }
-    .meta { color:#425d58; }
+    .policy { padding:5px clamp(15px,4vw,30px) 24px; border:1px solid var(--rule); border-radius:20px; background:var(--surface); }
+    .meta { color:var(--quiet); }
     li + li { margin-top:6px; }
   </style>
 </head>

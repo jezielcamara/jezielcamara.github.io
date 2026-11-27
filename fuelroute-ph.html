@@ -8,6 +8,62 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+(() => {
+  const key = 'fuelroute-theme';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  let preference;
+  try { preference = localStorage.getItem(key); } catch {}
+
+  function applyTheme() {
+    const dark = preference === 'dark' || (preference !== 'light' && system.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    const next = dark ? 'Light mode' : 'Dark mode';
+    button.querySelector('.control-label').textContent = next;
+    button.setAttribute('aria-label','Switch to ' + next.toLowerCase());
+    button.title = 'Switch to ' + next.toLowerCase();
+    document.dispatchEvent(new Event('fuelroute:themechange'));
+  }
+
+  function initControlTypography() {
+    function fitControlText(control) {
+      for (const node of control.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+        const label = document.createElement('span');
+        label.className = 'control-text';
+        node.replaceWith(label);
+        label.append(node);
+      }
+    }
+    const controls = document.querySelectorAll('.topbar button, #trip-panel button, #trip-panel summary, #results button, #results summary, dialog button, dialog summary, .footer-links button, .footer-links a');
+    controls.forEach(fitControlText);
+    document.querySelectorAll('.topbar .control-label').forEach(label => label.classList.add('control-text'));
+    const controlObserver = new MutationObserver(entries => {
+      for (const entry of entries) fitControlText(entry.target);
+    });
+    for (const id of ['toggle-panel','calculate','vehicle','toggle-toll','import-link','refresh-prices']) {
+      const control = document.getElementById(id);
+      if (control) controlObserver.observe(control,{childList:true});
+    }
+  }
+
+  applyTheme();
+  system.addEventListener('change',applyTheme);
+  document.addEventListener('DOMContentLoaded',() => {
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    applyTheme();
+    initControlTypography();
+    button.addEventListener('click',() => {
+      preference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(key,preference); } catch {}
+      applyTheme();
+    });
+  });
+})();
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
   <script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
   <style>
@@ -213,30 +269,101 @@
       .route-button { grid-template-columns: minmax(0,1fr) 57px 46px 74px; }
     }
       :root {
-      --canvas: #f5f7f8;
-      --wash: #eef3f3;
-      --ink: #193235;
-      --quiet: #496160;
-      --navy: #214d48;
-      --teal: #22685d;
-      --blue: #285e59;
+      --canvas: #e4ebe4;
+      --surface: #f5f7ed;
+      --wash: #e5ebdf;
+      --field: #fbfcf6;
+      --ink: #16271f;
+      --quiet: #445b4f;
+      --navy: #244c35;
+      --teal: #356316;
+      --blue: #2d551e;
+      --rule: #c9d5c5;
+      --input-rule: #859986;
+      --active: #e1efbd;
+      --focus: #527923;
+      --notice: #f4e8bf;
+      --notice-ink: #564311;
+      --map-wash: #dbe4cd;
+      --route-active: #4f771b;
+      --route-alt: #61777d;
+      --shadow: 0 14px 36px #10271729;
+      --accent: #cefb51;
+      --accent-hover: #defe87;
+      --on-accent: #1e2b0d;
+      --header: #14231c;
+      --header-ink: #f2f6e9;
+      --header-line: #496052;
       --panel: 374px;
     }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #101d19;
+      --surface: #1d2e26;
+      --wash: #283d31;
+      --field: #14241d;
+      --ink: #eef4e7;
+      --quiet: #bdcdbf;
+      --navy: #d5e9c8;
+      --teal: #d3f77d;
+      --blue: #d2f48a;
+      --rule: #3e5245;
+      --input-rule: #718878;
+      --active: #344c27;
+      --focus: #cefb51;
+      --notice: #413922;
+      --notice-ink: #f5dd9e;
+      --red: #ffb5ab;
+      --map-wash: #172820;
+      --route-active: #cefb51;
+      --route-alt: #97adb2;
+      --shadow: 0 14px 36px #050b0890;
+    }
     #workspace { width: 100%; padding: 0; min-height: calc(100vh - 65px); }
-    header { position:sticky; top:0; z-index:20; background:#fffdf9; }
-    .skip { z-index:21; }
-    .topbar { grid-template-columns: 1fr auto; }
-    .topbar .site-nav { align-items: center; }
-    .site-nav a, .footer-links a { display: inline-flex; align-items: center; text-decoration: none; }
-    .site-nav a { min-height: 44px; font-size: .9rem; font-weight: 600; }
-    .site-nav a:hover, .footer-links a:hover { text-decoration: underline; }
-    .site-nav #report { color:#214d48; background:#e1efea; border:0; border-radius:9px; padding:0 12px; min-height:40px; font-weight:650; }
-    #traffic-impact { color:#285e59; margin-top:5px; }
-    #baseline-note { margin-top:5px; padding:6px 9px; background:#faf2df; color:#634520; border-radius:6px; }
-    #feedback-confirmation { color:#205849; margin-top:5px; }
+    header { position:sticky; top:0; z-index:20; color:var(--header-ink); background:var(--header); box-shadow:inset 0 -1px var(--header-line); }
+    .skip { z-index:21; background:var(--surface); }
+    .topbar { grid-template-columns: minmax(0,1fr) auto; }
+    .brand b { color:var(--accent); }
+    .brand-mark { display:block; background:#30483a; }
+    .brand-mark::before { border-color:var(--header-ink); }
+    .brand-mark::after { background:var(--accent); }
+    .topbar .site-nav { align-items:center; gap:8px; }
+    .topbar .header-control { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px; padding:0 12px; color:var(--header-ink); border:1px solid var(--header-line); border-radius:10px; background:transparent; font-weight:650; }
+    .topbar #report { border-color:transparent; }
+    .topbar .header-control:hover { background:#30483a; }
+    .topbar .header-control:focus-visible { outline-color:var(--accent); background:#30483a; }
+    .report-icon { display:grid; place-items:center; border:1.5px solid currentColor; width:16px; height:16px; border-radius:50%; font:700 11px/1 system-ui; }
+    .theme-icon { position:relative; width:15px; height:15px; border:1.5px solid var(--accent); border-radius:50%; }
+    .theme-icon::after { content:""; position:absolute; width:12px; height:12px; right:-4px; top:-4px; border-radius:inherit; background:var(--header); }
+    .header-control:hover .theme-icon::after { background:#30483a; }
+    [data-theme="dark"] .theme-icon::after { width:5px; height:5px; inset:3.5px; background:var(--accent); }
+    .footer-links a { display:inline-flex; align-items:center; text-decoration:none; }
+    .footer-links a:hover { text-decoration:underline; }
+    #traffic-impact, #feedback-confirmation { color:var(--blue); margin-top:5px; }
+    #baseline-note { margin-top:5px; padding:6px 9px; background:var(--notice); color:var(--notice-ink); border-radius:6px; }
     #price-update:empty { display:none; }
-    .maplibregl-marker.spot { box-shadow:0 1px 0 2px #fff, 0 4px 12px #19323545; }
-    .maplibregl-marker.spot.pin-b { background:#875038; }
+    :is(.maplibregl-marker,.fuel-pin) .spot, .maplibregl-marker.spot { background:#19342a; box-shadow:0 0 0 2px var(--surface), 0 4px 12px #14231c65; }
+    .spot.pin-b:is(.maplibregl-marker,.fuel-pin .spot) { background:var(--accent); color:var(--on-accent); }
+    :is(button, a, input, select, summary, [tabindex]):focus-visible { outline:2px solid var(--focus); outline-offset:2px; box-shadow:none; }
+    .text-btn:focus-visible, .mode button:focus-visible { background:var(--active); }
+    details:not([open]) > summary::after { content:"+"; }
+    details[open] > summary::after { content:"−"; }
+    .map-tools button:focus-visible, .mode button:focus-visible { outline-offset:-3px; }
+    .btn { color:var(--ink); background:var(--wash); border:1px solid var(--rule); }
+    .text-btn { color:var(--navy); }
+    .btn:hover, .mode button:hover { background:var(--active); }
+    .primary, .primary:focus-visible { color:var(--on-accent); background:var(--accent); border-color:#77962b; }
+    .primary:hover { color:var(--on-accent); background:var(--accent-hover); }
+    input:not([type="checkbox"]), select { border:1px solid var(--input-rule); background-color:var(--field); }
+    input:not([type="checkbox"]):focus-visible, select:focus-visible { background-color:var(--field); }
+    input::placeholder { color:var(--quiet); }
+    select { background-image:linear-gradient(45deg,transparent 50%,var(--quiet) 50%),linear-gradient(135deg,var(--quiet) 50%,transparent 50%); }
+    dialog { background:var(--surface); border:1px solid var(--rule); box-shadow:var(--shadow); }
+    dialog::backdrop { background:#0e1c17ae; }
+    .dialog-head { align-items:center; }
+    footer { padding-bottom:calc(13px + env(safe-area-inset-bottom, 0px)); }
+    .keyline { border-color:var(--route-active); }
+    .keyline.alt { border-color:var(--route-alt); }
     @media (prefers-reduced-motion: no-preference) {
       #results:not([hidden]) { animation: result-in .22s ease-out; }
       #trip-form:not([hidden]) { animation: result-in .18s ease-out; }
@@ -247,60 +374,68 @@
       @keyframes pin-in { from { opacity:0; scale:.65; } to { opacity:1; scale:1; } }
     }
     .topbar { min-height: 65px; }
-    .topbar .site-nav { gap: 18px; }
-    .topbar .site-nav button { min-height: 50px; }
     #planner { position: relative; min-height: 530px; height: calc(100dvh - 65px); isolation: isolate; }
     #planner .layout { display: contents; }
     #planner .result-column { display: contents; }
     #planner .map-card, #planner .map-frame { position: absolute; inset: 0; height: auto; border-radius: 0; }
-    #planner .map-card { z-index: 0; background: #e5ecec; }
-    #planner .map-tools { top: 18px; right: 18px; border-radius: 13px; box-shadow: 0 3px 18px #19323523; }
+    #planner .map-card { z-index: 0; background: var(--map-wash); }
+    #planner .map-frame { background:var(--map-wash); }
+    #planner .map-tools { top: 18px; right: 18px; border-radius: 11px; box-shadow:var(--shadow); border:1px solid var(--rule); }
+    .map-tools button { background:var(--surface); color:var(--ink); }
+    .map-tools button + button { border-top:1px solid var(--rule); }
+    .map-legend, .map-attribution, .maplibregl-ctrl.maplibregl-ctrl-attrib { background:var(--surface); color:var(--ink); }
+    .maplibregl-ctrl-attrib a { color:var(--blue); }
+    [data-theme="dark"] .maplibregl-ctrl-attrib-button { filter:invert(1); }
+    [data-theme="dark"] .leaflet-tile-pane, [data-theme="dark"] #map-fallback { filter:brightness(.63) saturate(.7); }
     #planner .map-legend { left: calc(var(--panel) + 32px); bottom: 41px; }
     #planner .map-attribution { max-width: calc(100% - 16px); white-space: normal; text-align: right; }
-    #planner .map-foot { position: absolute; left: calc(var(--panel) + 32px); right: 16px; bottom: 9px; width: fit-content; max-width: min(660px, calc(100% - var(--panel) - 48px)); z-index: 502; min-height: 0; padding: 4px 9px; border-radius: 6px; background: #fffef7ed; }
+    #planner .map-foot { position: absolute; left: calc(var(--panel) + 32px); right: 16px; bottom: 9px; width: fit-content; max-width: min(660px, calc(100% - var(--panel) - 48px)); z-index: 502; min-height: 0; padding: 4px 9px; border-radius: 6px; background:var(--surface); }
     #planner .map-foot:empty { display: none; }
-    #planner #trip-panel { position: absolute; left: 16px; top: 16px; bottom: auto; z-index: 503; width: var(--panel); max-height: calc(100% - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 12px 42px #19323530; }
+    #planner #trip-panel { position: absolute; left: 16px; top: 16px; bottom: auto; z-index: 503; width: var(--panel); max-height: calc(100% - 32px); display: flex; flex-direction: column; overflow: hidden; border:1px solid var(--rule); border-radius: 18px; background:var(--surface); box-shadow:var(--shadow); }
     #planner .form { overflow: auto; overscroll-behavior: contain; padding: 0 20px 14px; }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px 20px; }
     .panel-head h1 { font-size: clamp(1.65rem, 2vw, 2rem); letter-spacing: -.05em; line-height: 1.1; }
     #toggle-panel { padding-inline: 10px; }
-    .panel-actions { position: sticky; bottom: -14px; margin: 8px -2px 0; padding: 7px 2px 12px; background: #fff; z-index: 2; }
+    .panel-actions { position: sticky; bottom: -14px; margin: 8px -2px 0; padding: 7px 2px 12px; background:var(--surface); z-index: 2; }
     #planner .panel-actions .primary { margin-top: 0; }
     #planner .form-status { margin-top: 5px; }
     .form-secondary { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
     .form-secondary .text-btn { padding-inline: 0; }
-    .mode { margin-bottom: 12px; border: 0; border-radius: 9px; background: #f1f5f5; padding: 3px; }
-    .mode button { border-radius: 7px; min-height: 38px; border: 0; }
-    .mode button[aria-pressed="true"] { background: white; box-shadow: 0 1px 6px #19323515; color: #164e45; }
+    .mode { margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 10px; background:var(--wash); padding: 3px; }
+    .mode button { border-radius: 7px; min-height: 44px; border: 1px solid transparent; }
+    .mode button[aria-pressed="true"] { background:var(--active); border-color:var(--input-rule); color:var(--ink); }
     #planner .group { gap: 9px; }
     #planner .search-wrapper > label { display: flex; align-items: center; gap: 7px; }
-    .field-letter { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #e3efed; color: #1c5d52; font-size: .8rem; }
-    .suggestions { max-height: min(220px, 39dvh); overflow: auto; background: #f1f5f5; }
-    .suggestions li:active { background: #c9e5df; }
+    .field-letter { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background:var(--active); color:var(--ink); font-size: .8rem; }
+    .suggestions { max-height: min(220px, 39dvh); overflow: auto; background:var(--wash); }
+    .suggestions li:is(:active,:hover,[aria-selected="true"]) { background:var(--active); color:var(--ink); }
     .search-note { font-size: .8rem; min-height: 0; }
-    .pricing { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: #edf5f3; }
-    .price-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .price-meta strong { font-size: .875rem; }
-    .price-meta .text-btn { min-height: 38px; padding-inline: 4px; }
+    .pump-price { margin-top: 12px; }
+    .pricing { margin-top:6px; padding-inline:10px; border:1px solid var(--rule); border-radius:10px; background:var(--wash); }
+    .pricing[open] { padding-bottom:8px; }
+    .price-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
     .pricing .small { overflow-wrap: anywhere; }
     #price-source { display: inline-block; margin-top: 3px; font-size: .78rem; }
-    .trip-settings { margin-top: 9px; border-top-color: #dae7e4; }
+    .trip-settings { margin-top: 9px; }
     .advanced-fields { padding-bottom: 7px; }
     .vehicle-head { margin-top: 2px; }
     .vehicle-head small { display: block; margin-top: 4px; }
     .vehicle-head button { width: 100%; text-align: left; min-height: 44px; }
     .vehicle-pick { display: grid; text-align: left; background: var(--wash); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 11px; }
-    .vehicle-pick:hover { background: #dbece8; }
+    .vehicle-pick:hover { background:var(--active); }
     #vehicle-options { max-height: 26dvh; overflow: auto; }
-    #planner #results { position: absolute; z-index: 502; top: 17px; right: 77px; width: min(410px, calc(100% - var(--panel) - 112px)); max-height: calc(100% - 85px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; border-radius: 17px; background: #fff; box-shadow: 0 10px 30px #19323523; }
+    #planner #results { position: absolute; z-index: 502; top: 17px; right: 77px; width: min(392px, calc(100% - var(--panel) - 112px)); max-height: calc(100% - 85px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; border:1px solid var(--rule); border-radius: 18px; background:var(--surface); box-shadow:var(--shadow); }
     #planner #result-title { font-size: 1.12rem; }
-    .summary { margin: 8px 0 4px; padding: 10px 0; grid-template-columns: 1fr 1fr; background: #ebf4f2; }
-    .summary > div { padding: 4px 13px; }
-    .summary > div:nth-child(3) { border: 0; }
+    .summary { margin: 9px 0 7px; padding:0; gap:4px; grid-template-columns:repeat(2,minmax(0,1fr)); background:none; }
+    .summary > div, .summary > div:first-child { padding:7px 10px; border:0; border-radius:9px; background:var(--wash); }
+    .summary > div:first-child { background:var(--accent); color:var(--on-accent); }
+    .summary > div:first-child dt { color:var(--on-accent); }
     .summary dd { font-size: clamp(1.2rem, 2vw, 1.65rem); }
     #planner .route-table { margin-top: 9px; }
     #planner .route-table summary { min-height: 38px; }
     #planner .route-button { grid-template-columns: minmax(0,1fr) 61px 54px 78px; gap: 4px; padding-inline: 5px; font-size: .8rem; }
+    .route-button:hover { background:var(--wash); }
+    .route-button[aria-pressed="true"] { background:var(--active); color:var(--ink); box-shadow:inset 3px 0 var(--route-active); }
     #planner .lower-actions { margin-top: 4px; gap: 5px; }
     .view-history #workspace { width: min(1100px, calc(100% - 38px)); margin-inline: auto; padding-block: 30px; }
     dialog { max-height: 91dvh; }
@@ -309,34 +444,166 @@
     @media (max-width: 1080px) { :root { --panel: 346px; } }
     @media (max-width: 760px) {
       body:not(.view-history) #workspace { min-height: 0; }
-      .topbar { min-height: 56px; }
-      .topbar .site-nav button { min-height: 44px; }
-      .topbar .site-nav { gap: 9px; }
-      .topbar .site-nav a, .topbar .site-nav button { font-size: .78rem; }
-      .site-nav #report { padding-inline:7px; }
+      .topbar { min-height: 56px; width:calc(100% - 24px); }
+      .topbar .site-nav { gap:4px; }
+      .topbar .header-control { padding:0; width:44px; }
+      .topbar .control-label { display:none; }
       #planner { height: calc(100dvh - 56px); min-height: 400px; }
-      #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 56%; border-radius: 19px; }
+      #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 60%; border-radius: 17px; }
       .panel-head { padding: 5px 12px 3px 13px; }
       .panel-head h1 { font-size: 1.35rem; }
       #planner .form { padding: 0 13px 10px; }
       .panel-actions { bottom: -10px; padding-bottom: 9px; }
       #planner .map-tools { top: 8px; right: 8px; }
+      #map .maplibregl-ctrl-bottom-right { top:0; bottom:auto; left:0; right:auto; max-width:calc(100% - 62px); }
+      #map .maplibregl-ctrl-attrib { margin:0; }
       #planner .map-attribution { top: 1px; bottom: auto; left: 0; right: auto; font-size: .64rem; }
       #planner .map-legend { top: 30px; left: 9px; bottom: auto; }
       #planner .map-foot { top: 29px; bottom: auto; left: 9px; right: 59px; max-width: calc(100% - 69px); font-size: .74rem; }
       #planner .map-legend:not([hidden]) + .map-foot { top: 62px; }
-      #planner #results { top: auto; left: 9px; right: 9px; bottom: 66px; width: auto; max-height: 54%; }
+      #planner #results { top:auto; left:9px; right:9px; bottom:70px; width:auto; max-height:54%; padding:11px 12px; }
       #planner:not(.panel-collapsed) #results { display: none; }
-      #planner #results .summary { grid-template-columns: repeat(4, minmax(0,1fr)); }
-      #planner #results .summary > div { padding-inline: 6px; }
-      #planner #results .summary dd { font-size: clamp(1rem, 5vw, 1.5rem); }
-      #planner #results .summary dt { font-size: .7rem; }
-    }
-    @media (max-width: 380px) {
-      .topbar .brand-mark { display:none; }
-      .topbar .site-nav { gap: 6px; }
+      #planner #results .summary dd { font-size:clamp(1.12rem, 5vw, 1.35rem); }
+      #planner #results .summary dt { font-size:.76rem; }
+      #planner .route-button { grid-template-columns:minmax(0,1fr) 50px 45px 66px; }
+      .footer-links { gap:0 2px; }
+      .footer-links .text-btn { padding-inline:6px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+    :root {
+      --canvas:#f0f2f5;
+      --surface:#ffffff;
+      --wash:#eef0f4;
+      --field:#f2f4f7;
+      --ink:#24262c;
+      --quiet:#545d6c;
+      --navy:#2c3444;
+      --teal:#234bc9;
+      --blue:#2048c5;
+      --active:#e1e9ff;
+      --notice:#fff0e4;
+      --notice-ink:#813b17;
+      --map-wash:#e9edf0;
+      --route-active:#2954dc;
+      --route-alt:#626b7e;
+      --shadow:0 16px 38px #27334b20, 0 3px 10px #27334b0a;
+      --accent:#224dce;
+      --accent-hover:#193eb3;
+      --on-accent:#ffffff;
+      --warm:#ac4312;
+      --warm-fill:#ffede1;
+      --header:#ffffff;
+      --header-ink:#222732;
+      --header-control:#eff2f7;
+      --pin:#254bc8;
+      --pin-label:#ffffff;
+      --pin-b:#da651f;
+      --pin-b-label:#20140d;
+    }
+    :root[data-theme="dark"] {
+      --canvas:#17181b;
+      --surface:#222327;
+      --wash:#2b2d33;
+      --field:#2e3036;
+      --ink:#f1f2f4;
+      --quiet:#b9bdc9;
+      --navy:#e5e8f0;
+      --teal:#adc0ff;
+      --blue:#adc0ff;
+      --active:#343e5b;
+      --notice:#392b23;
+      --notice-ink:#ffc9a8;
+      --map-wash:#202227;
+      --route-active:#86a7ff;
+      --route-alt:#969db0;
+      --shadow:0 16px 38px #090a0d60, 0 3px 10px #090a0d30;
+      --accent:#91adff;
+      --accent-hover:#b0c4ff;
+      --on-accent:#161d35;
+      --warm:#ffae7b;
+      --warm-fill:#442e25;
+      --header:#202125;
+      --header-ink:#f3f4f6;
+      --header-control:#303238;
+      --pin:#93aeff;
+      --pin-label:#161d35;
+      --pin-b:#ff9a60;
+      --pin-b-label:#21140e;
+    }
+    :is(header,footer,.surface,#planner #trip-panel,#planner #results,#planner .map-tools,dialog,
+      .btn,.text-btn,.topbar .header-control,.mode,.mode button,input,select,details,
+      .summary > div,.route-button,.map-tools button,.map-tools button + button,.fields-divider) {
+      border:0; outline:0;
+    }
+    :is(button,a,input,select,summary,[tabindex]):focus-visible {
+      outline:0; box-shadow:none; background-color:var(--active);
+    }
+    .primary:focus-visible { background:var(--accent-hover); text-decoration:underline; }
+    .header-control:focus-visible, .header-control:hover { background:var(--active); }
+    header { box-shadow:0 2px 14px #121a2914; }
+    .topbar .header-control, .topbar #report { background:var(--header-control); color:var(--header-ink); }
+    .topbar .header-control:hover, .topbar .header-control:focus-visible { background:var(--active); }
+    .brand b { color:var(--warm); }
+    .brand-mark { background:var(--accent); }
+    .brand-mark::before { border-color:var(--on-accent); }
+    .brand-mark::after { background:#ffb382; }
+    .report-icon { border:0; background:var(--warm-fill); color:var(--warm); }
+    .theme-icon { border:0; background:var(--blue); }
+    .theme-icon::after { background:var(--header-control); }
+    .header-control:is(:hover,:focus-visible) .theme-icon::after { background:var(--active); }
+    [data-theme="dark"] .theme-icon::after { background:var(--header-control); }
+    .fields-divider { height:0; margin-block:12px; }
+    .mode { gap:4px; background:var(--wash); }
+    .mode button[aria-pressed="true"] { background:var(--active); color:var(--blue); }
+    select, input:not([type="checkbox"]) { border:0; }
+    select:focus-visible, input:not([type="checkbox"]):focus-visible { background-color:var(--active); }
+    .field-letter { color:var(--blue); }
+    label[for="destination"] .field-letter { color:var(--warm); background:var(--warm-fill); }
+    .summary > div:first-child { background:var(--warm-fill); color:var(--warm); }
+    .summary > div:first-child dt { color:var(--warm); }
+    .route-button[aria-pressed="true"] { box-shadow:none; color:var(--blue); border-radius:8px; }
+    .route-button:focus-visible { text-decoration:underline; }
+    .maplibregl-marker.spot, .fuel-pin .spot { background:var(--pin); color:var(--pin-label); box-shadow:0 4px 10px #15182640; }
+    .spot.pin-b:is(.maplibregl-marker,.fuel-pin .spot) { background:var(--pin-b); color:var(--pin-b-label); }
+    .map-tools button + button, .route-button:last-child { border:0; }
+    :root[data-theme="dark"] .skip { background:var(--surface); }
+    :root { font-size:14px; }
+    header .brand { font-size:1.125rem; }
+    #planner .panel-head h1 { font-size:clamp(1.45rem,1.8vw,1.7rem); }
+    #planner #result-title { font-size:1.07rem; }
+    #planner #results .summary dd { font-size:clamp(1.2rem,1.8vw,1.6rem); }
+    .topbar .header-control, .topbar #report { background:transparent; color:var(--quiet); padding-inline:9px; gap:6px; font-weight:500; font-size:.86rem; }
+    .topbar .header-control:hover, .topbar .header-control:focus-visible { color:var(--header-ink); background:var(--header-control); }
+    .topbar .theme-icon { width:13px; height:13px; background:currentColor; }
+    .topbar .theme-icon::after { background:var(--header); }
+    .topbar .header-control:is(:hover,:focus-visible) .theme-icon::after { background:var(--header-control); }
+    [data-theme="dark"] .topbar .theme-icon::after { width:4px; height:4px; inset:3px; }
+    .topbar .report-icon { width:13px; height:13px; background:var(--header-control); color:currentColor; font-size:9px; }
+    @media (max-width:760px) {
+      .topbar .header-control, .topbar #report { padding-inline:0; }
+      #planner .panel-head h1 { font-size:1.4rem; }
+    }
+    @supports (-webkit-touch-callout:none) {
+      @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
+    }
+    .control-text {
+      display:inline-block;
+      transform:scale(.9);
+      transform-origin:center;
+    }
+    :is(h1,h2,h3,.small,.form-status,.summary dt,.summary dd,.search-note,.breakdown,.brand > span:nth-child(2),.footer-wrap > p):not(.sr-only) {
+      transform:scale(.9);
+      transform-origin:left center;
+    }
+    :is(.search-wrapper,.pump-price,.vehicle-head,.group,.split) > label, .check {
+      font-size:.79rem;
+      line-height:1.18125rem;
+    }
+    input:not([type="checkbox"]), select { font-size:.9rem; line-height:1.5rem; }
+    @supports (-webkit-touch-callout:none) {
+      @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
+    }
   </style>
 </head>
 <body data-release="map-planner">
@@ -345,8 +612,12 @@
     <div class="wrap topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>FuelRoute <b>PH</b></span></div>
       <nav class="site-nav" aria-label="Help and information">
-        <button type="button" id="report">Report a problem</button>
-        <a href="fuelroute-privacy.html">Privacy &amp; Terms</a>
+        <button type="button" id="theme-toggle" class="header-control" aria-label="Switch to dark mode">
+          <span class="theme-icon" aria-hidden="true"></span><span class="control-label">Dark mode</span>
+        </button>
+        <button type="button" id="report" class="header-control" aria-label="Report a problem" title="Report a problem" aria-haspopup="dialog">
+          <span class="report-icon" aria-hidden="true">!</span><span class="control-label">Report</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -390,6 +661,25 @@
             </div>
             <div id="imported-stops" class="group" hidden></div>
           </div>
+          <div class="pump-price">
+            <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
+            <details class="pricing">
+              <summary>DOE price lookup</summary>
+              <div class="group">
+                <div class="split">
+                  <label>Refuel in<select id="fuel-area"><option value="">Select area</option></select></label>
+                  <label>Fuel grade<select id="fuel-grade"></select></label>
+                </div>
+                <p class="small" id="doe-status" role="status"></p>
+                <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
+                <p class="small" id="price-update" role="status"></p>
+                <div class="price-actions">
+                  <button class="text-btn" type="button" id="refresh-prices">Refresh prices</button>
+                  <button type="button" class="btn" id="use-doe-price" hidden>Use DOE price</button>
+                </div>
+              </div>
+            </details>
+          </div>
           <hr class="fields-divider">
           <div class="group">
             <div class="vehicle-head">
@@ -400,23 +690,6 @@
             <label>Departure<select id="departure-mode"><option value="now">Leave now</option><option value="later">Schedule in Philippine time</option></select></label>
             <label id="time-field" hidden>Departure date and time (PHT)<input id="departure" type="datetime-local"></label>
           </div>
-          <section class="pricing" aria-label="DOE fuel prices">
-            <div class="price-meta">
-              <strong>DOE fuel prices</strong>
-              <button class="text-btn" type="button" id="refresh-prices">Refresh prices</button>
-            </div>
-            <div class="group">
-              <div class="split">
-                <label>Refuel in<select id="fuel-area"><option value="">Select area</option></select></label>
-                <label>Fuel grade<select id="fuel-grade"></select></label>
-              </div>
-              <p class="small" id="doe-status" role="status"></p>
-              <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
-              <p class="small" id="price-update" role="status"></p>
-              <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
-              <button type="button" class="text-btn" id="use-doe-price" hidden>Use DOE price</button>
-            </div>
-          </section>
           <details class="trip-settings">
             <summary>Passengers and trip options</summary>
             <div class="group">
@@ -540,6 +813,7 @@
     <div class="dialog-head"><h2 id="data-title">Data settings</h2><button type="button" class="text-btn" data-close="data-dialog">Close</button></div>
     <div class="group">
       <label class="check"><input type="checkbox" id="usage-consent">Share optional usage counts</label>
+      <p class="small" id="usage-unavailable" hidden>Usage counts are currently unavailable.</p>
       <p class="small">Counts actions such as estimates and errors. See <a href="fuelroute-privacy.html#analytics">what gets sent</a>.</p>
       <div class="group" id="old-history-actions" hidden>
         <p>There are older trip records on this device.</p>
@@ -1791,6 +2065,7 @@ async function calculateTrip(event) {
   const departure = scheduled ? new Date($('departure').value + ':00+08:00') : new Date();
   if (!Number.isFinite(departure.getTime()) || scheduled && departure <= new Date()) {
     setStatus('Choose a future departure in Philippine time.',true);
+    $('departure').focus();
     return;
   }
   const calculate = $('calculate');
@@ -2092,7 +2367,16 @@ let mapEngine;
 let routeLayer;
 let markers = [];
 let lastAnimatedRoute;
+let basemapTheme = [];
 const defaultCenter = [14.525,121.018];
+const routeColors = {
+  light:{active:'#2954dc',alternate:'#626b7e',outline:'#fafcf0',delay:'#ac4917',heavy:'#b43c3f'},
+  dark:{active:'#86a7ff',alternate:'#969db0',outline:'#202227',delay:'#ff9b60',heavy:'#ff747b'}
+};
+
+function mapTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
 
 function mapStops() {
   const waypoints = snapshot && !estimateStale && snapshot.stops
@@ -2132,12 +2416,13 @@ function renderMapRoutes() {
   const stops = mapStops();
   const lines = mapLines();
   if (mapEngine === 'leaflet') {
+    const colors = routeColors[mapTheme()];
     routeLayer.clearLayers();
     lines.forEach(({route,active}) => {
-      L.polyline(route.path,{color:'#fff',weight:active ? 9 : 5}).addTo(routeLayer);
-      L.polyline(route.path,{color:active ? '#236e62' : '#84979b',weight:active ? 5 : 3,dashArray:active ? null : '7 6'}).addTo(routeLayer);
+      
+      L.polyline(route.path,{color:active ? colors.active : colors.alternate,weight:active ? 5 : 3,dashArray:active ? null : '7 6'}).addTo(routeLayer);
     });
-    trafficLines().forEach(({path,delay}) => L.polyline(path,{color:delay >= 3 ? '#a73337' : '#be671d',weight:5}).addTo(routeLayer));
+    trafficLines().forEach(({path,delay}) => L.polyline(path,{color:delay >= 3 ? colors.heavy : colors.delay,weight:5}).addTo(routeLayer));
     stops.forEach(stop => {
       const icon = L.divIcon({html:markerNode(stop),className:'fuel-pin',iconSize:[32,32],iconAnchor:[16,16]});
       L.marker(stop.point,{icon,title:stop.name,alt:stop.name}).addTo(routeLayer);
@@ -2259,24 +2544,112 @@ function loadRasterMap() {
   }
 }
 
+function addMapDetail(style,detailStyle) {
+  const detailTypes = {building:14,housenumber:17,aeroway:14,transit:15,landuse_label:15,poi:15};
+  for (const layer of style.layers) {
+    const threshold = detailTypes[layer['source-layer']];
+    if (threshold) layer.minzoom = Math.max(layer.minzoom ?? 0,threshold);
+  }
+  const existing = new Set(style.layers.map(layer => layer.id));
+  const supplemental = (detailStyle?.layers ?? []).filter(layer =>
+    !existing.has(layer.id) && style.sources[layer.source] &&
+    (layer['source-layer'] === 'poi' || /^landuse_(pitch|track|cemetery|hospital|school)$/.test(layer.id))
+  );
+  const landuse = supplemental.filter(layer => layer.type === 'fill')
+    .map(layer => ({...layer,minzoom:Math.max(layer.minzoom ?? 0,14)}));
+  const firstRoad = style.layers.findIndex(layer => layer['source-layer'] === 'transportation');
+  if (firstRoad >= 0) style.layers.splice(firstRoad,0,...landuse);
+  const name = ['coalesce',['get','name'],['get','name:latin'],['get','name_en'],''];
+  const named = ['!=',name,''];
+  const residenceTypes = ['literal',['apartments','apartment','condominium','condo','residence','residential','house','detached','dormitory','retirement_home','subdivision']];
+  const residence = ['all',named,['any',
+    ['in',['coalesce',['get','subclass'],''],residenceTypes],
+    ['in',['coalesce',['get','class'],''],residenceTypes]
+  ]];
+  const residentialLabels = {
+    type:'symbol',source:'openmaptiles',
+    layout:{'text-field':name,'text-font':['Noto Sans Regular'],'text-max-width':13,'text-size':11,'text-padding':3},
+    paint:{'text-color':'#615371','text-halo-color':'#f0f0ed','text-halo-width':1}
+  };
+  style.layers.push(
+    {...residentialLabels,id:'fuelroute-residential-places','source-layer':'place',minzoom:15,
+      filter:['all',named,['in',['get','class'],['literal',['suburb','quarter','neighbourhood','isolated_dwelling']]]]},
+    {...residentialLabels,id:'fuelroute-residential-buildings','source-layer':'poi',minzoom:16,
+      filter:residence}
+  );
+  for (const layer of supplemental.filter(layer => layer['source-layer'] === 'poi')) {
+    const layout = {...layer.layout,'text-size':11,'icon-size':.72};
+    const icon = layout['icon-image'];
+    if (icon) layout['icon-image'] = ['coalesce',['image',icon],['image','dot_11']];
+    const filter = layer.filter ? ['all',layer.filter,['!',residence]] : ['!',residence];
+    style.layers.push({...layer,minzoom:Math.max(layer.minzoom ?? 0,15),
+      layout,filter});
+  }
+  if (!style.layers.some(layer => layer['source-layer'] === 'housenumber')) {
+    style.layers.push({
+      id:'fuelroute-address-numbers',source:'openmaptiles','source-layer':'housenumber',type:'symbol',minzoom:17.5,
+      layout:{'text-field':['to-string',['get','housenumber']],'text-font':['Noto Sans Regular'],'text-size':10},
+      paint:{'text-color':'#5d626c','text-halo-color':'#f0f0ed','text-halo-width':.7}
+    });
+  }
+}
+
+function themeBasemap(style) {
+  basemapTheme = [];
+  style.layers.forEach(layer => {
+    const source = layer['source-layer'];
+    const major = /motorway|trunk|primary/.test(layer.id);
+    const casing = layer.id.includes('casing');
+    const park = /park|landcover|wood|grass|garden/.test(source + ' ' + layer.id);
+    const building = source === 'building';
+    const water = source === 'water' || source === 'waterway';
+    const setColor = (property,light,dark) => {
+      const colors = {light:light ?? layer.paint?.[property] ?? null,dark};
+      basemapTheme.push({id:layer.id,property,colors});
+      const value = colors[mapTheme()];
+      if (value != null) layer.paint = {...layer.paint,[property]:value};
+    };
+    if (layer.type === 'background') setColor('background-color','#f0f0ed','#232429');
+    if (layer.type === 'fill') {
+      if (building) setColor('fill-color','#dfdfe1','#383941');
+      else setColor('fill-color',water ? '#b1cadd' : park ? '#d8e1d4' : null,water ? '#28394b' : park ? '#303633' : '#292a30');
+      if (layer.paint['fill-outline-color']) setColor('fill-outline-color',null,'#303239');
+    }
+    if (layer.type === 'line') {
+      setColor('line-color',water ? '#9bbad3' : major && !casing ? '#eac593' : null,
+        water ? '#38516c' : casing ? '#26272d' : major ? '#776659' : '#51535c');
+    }
+    if (layer.type === 'symbol' && layer.layout?.['text-field']) {
+      const residential = layer.id.startsWith('fuelroute-residential-');
+      setColor('text-color',null,residential ? '#d2c1df' : water ? '#a0b7d4' : '#c8c8d0');
+      setColor('text-halo-color',null,'#232429');
+    }
+  });
+}
+
+function updateMapTheme() {
+  if (!mapReady) return;
+  if (mapEngine === 'leaflet') { renderMapRoutes(); return; }
+  const theme = mapTheme();
+  const colors = routeColors[theme];
+  basemapTheme.forEach(({id,property,colors}) => map.setPaintProperty(id,property,colors[theme]));
+  map.setPaintProperty('fuelroute-active','line-color',colors.active);
+  map.setPaintProperty('fuelroute-alternates','line-color',colors.alternate);
+  map.setPaintProperty('fuelroute-outline','line-color',colors.outline);
+  map.setPaintProperty('fuelroute-traffic','line-color',['case',['>=',['get','delay'],3],colors.heavy,colors.delay]);
+}
+
 async function loadMap() {
   if (!window.maplibregl) { loadRasterMap(); return; }
   try {
-    const styleURL = 'https://tiles.openfreemap.org/styles/positron';
-    const response = await fetch(styleURL,{signal:AbortSignal.timeout(4500)});
+    const styleHost = 'https://tiles.openfreemap.org/styles/';
+    const details = fetch(styleHost + 'liberty',{signal:AbortSignal.timeout(3000)})
+      .then(response => response.ok ? response.json() : null).catch(() => null);
+    const response = await fetch(styleHost + 'positron',{signal:AbortSignal.timeout(4500)});
     if (!response.ok) throw new Error();
     const style = await response.json();
-    style.layers = style.layers.filter(layer => !/^(poi|building|housenumber|aeroway|transit|landuse_label)/i.test(layer['source-layer'] || layer.id));
-    style.layers.forEach(layer => {
-      const source = layer['source-layer'];
-      if (layer.type === 'background') layer.paint = {...layer.paint,'background-color':'#f5f1e6'};
-      if (layer.type === 'fill' && source === 'water') layer.paint = {...layer.paint,'fill-color':'#a9cfe1'};
-      if (layer.type === 'fill' && ['park','landcover'].includes(source)) layer.paint = {...layer.paint,'fill-color':'#c5ddba'};
-      if (layer.type === 'line' && source === 'waterway') layer.paint = {...layer.paint,'line-color':'#93c2d9'};
-      if (layer.type === 'line' && /motorway|trunk|primary/.test(layer.id) && !layer.id.includes('casing')) {
-        layer.paint = {...layer.paint,'line-color':'#f2d79c'};
-      }
-    });
+    addMapDetail(style,await details);
+    themeBasemap(style);
     map = new maplibregl.Map({
       container:'map',style,center:defaultCenter.slice().reverse(),zoom:11,
       attributionControl:false,dragRotate:false,pitchWithRotate:false
@@ -2291,19 +2664,23 @@ async function loadMap() {
       map.addSource('fuelroute',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
       const common = {type:'line',source:'fuelroute',layout:{'line-cap':'round','line-join':'round'}};
       const isActive = ['==',['get','active'],true];
+      const colors = routeColors[mapTheme()];
       map.addLayer({...common,id:'fuelroute-alternates',filter:['!',isActive],paint:{
-        'line-color':'#879b9c','line-width':3,'line-dasharray':[2,2]}});
-      map.addLayer({...common,id:'fuelroute-outline',filter:isActive,paint:{'line-color':'#fff','line-width':9}});
-      map.addLayer({...common,id:'fuelroute-active',filter:isActive,paint:{'line-color':'#236e62','line-width':5}});
+        'line-color':colors.alternate,'line-width':3,'line-dasharray':[2,2]}});
+      map.addLayer({...common,id:'fuelroute-outline',filter:isActive,paint:{'line-color':colors.outline,'line-width':0}});
+      map.addLayer({...common,id:'fuelroute-active',filter:isActive,paint:{'line-color':colors.active,'line-width':5}});
       map.addSource('route-traffic',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
       map.addLayer({...common,source:'route-traffic',id:'fuelroute-traffic',paint:{
-        'line-color':['case',['>=',['get','delay'],3],'#a73337','#be671d'],'line-width':6}});
+        'line-color':['case',['>=',['get','delay'],3],colors.heavy,colors.delay],'line-width':6}});
       activateMap();
+      updateMapTheme();
     });
   } catch {
     loadRasterMap();
   }
 }
+
+document.addEventListener('fuelroute:themechange',updateMapTheme);
 
 matchMedia('(max-width: 760px)').addEventListener('change',event => {
   if (event.matches && !$('results').hidden && !estimateStale) collapsePanel(true);
@@ -2349,7 +2726,7 @@ function demo() {
 
 
 const modelVersion = 'map-planner-2';
-const feedbackFeatures = {pilot:false};
+const feedbackFeatures = {pilot:false,usage:false};
 let pendingReport, pendingMeasurement;
 
 function pilotPayload(log,actual) {
@@ -2372,14 +2749,17 @@ async function sendFeedback(path,payload) {
 }
 
 function trackUsage(event) {
-  if (load('localStorage','usage-consent',false) !== true) return;
+  if (!feedbackFeatures.usage || load('localStorage','usage-consent',false) !== true) return;
   sendFeedback('/usage',{event,version:modelVersion}).catch(() => {});
 }
 
 function updateDataControls() {
   const records = load('localStorage','history',[]);
   $('old-history-actions').hidden = !Array.isArray(records) || !records.length;
-  $('usage-consent').checked = load('localStorage','usage-consent',false) === true;
+  const consent = $('usage-consent');
+  consent.checked = load('localStorage','usage-consent',false) === true;
+  consent.disabled = !feedbackFeatures.usage && !consent.checked;
+  $('usage-unavailable').hidden = feedbackFeatures.usage;
 }
 
 function openDataSettings() {
@@ -2391,11 +2771,13 @@ function openDataSettings() {
 function initFeedback() {
   fetch(apiOrigin + '/capabilities',{signal:AbortSignal.timeout(5000)})
     .then(response => response.ok ? response.json() : {})
-    .then(({pilot}) => {
+    .then(({pilot,usage}) => {
       feedbackFeatures.pilot = pilot === true;
+      feedbackFeatures.usage = usage === true;
+      if ($('data-dialog').open) updateDataControls();
       if (snapshot) render();
+      trackUsage('planner_opened');
     }).catch(() => {});
-  trackUsage('planner_opened');
   $('report').addEventListener('click',() => $('report-dialog').showModal());
   $('data-settings').addEventListener('click',openDataSettings);
   if (location.hash === '#data-settings') openDataSettings();
@@ -2407,6 +2789,7 @@ function initFeedback() {
       return;
     }
     $('data-status').textContent = on ? 'Optional usage counts enabled.' : 'Optional usage counts disabled.';
+    updateDataControls();
     if (on) trackUsage('planner_opened');
   });
   $('export-old').addEventListener('click',() => {
