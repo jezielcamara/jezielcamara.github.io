@@ -232,6 +232,7 @@
     .site-nav a:hover, .footer-links a:hover { text-decoration: underline; }
     .site-nav #report { color:#214d48; background:#e1efea; border:0; border-radius:9px; padding:0 12px; min-height:40px; font-weight:650; }
     #traffic-impact { color:#285e59; margin-top:5px; }
+    #baseline-note { margin-top:5px; padding:6px 9px; background:#faf2df; color:#634520; border-radius:6px; }
     #feedback-confirmation { color:#205849; margin-top:5px; }
     #price-update:empty { display:none; }
     .maplibregl-marker.spot { box-shadow:0 1px 0 2px #fff, 0 4px 12px #19323545; }
@@ -466,10 +467,10 @@
             <dl id="metrics" class="summary" aria-label="Selected route figures">
               <div><dt>Fuel cost</dt><dd id="fuel-cost"></dd></div>
               <div><dt>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
-              <div><dt>Drive time</dt><dd><span id="drive-time"></span></dd></div>
+              <div><dt id="drive-time-label">Drive time</dt><dd><span id="drive-time"></span></dd></div>
               <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
-            <p class="small" id="result-source" role="status"></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
+            <p class="small" id="result-source" role="status"></p><p class="small" id="baseline-note" hidden></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
             <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
             <div class="lower-actions">
               <button class="btn" type="button" id="log">Share actual fuel used</button>
@@ -1068,6 +1069,7 @@ async function getRoutes(points,departure,avoid) {
   if (points.some((point,i) => i > 0 && geoDistance(points[i-1],point) < 25)) {
     throw new Error('Choose consecutive locations at least 25 meters apart.');
   }
+  let trafficIssue = 'routing_provider_unavailable';
   try {
     const response = await fetch(apiOrigin + '/route',{
       method:'POST',
@@ -1075,10 +1077,13 @@ async function getRoutes(points,departure,avoid) {
       body:JSON.stringify({points,departure,avoid}),
       signal:AbortSignal.timeout(10500)
     });
+    const data = await response.json();
     if (response.ok) {
-      const data = await response.json();
       const routes = usableRoutes(data.routes?.map(normalizeTomTom));
       if (routes.length) return {routes,provider:'TomTom'};
+      trafficIssue = 'routing_no_results';
+    } else {
+      trafficIssue = data.reason || (response.status === 429 ? 'routing_budget_reached' : trafficIssue);
     }
   } catch {
     // Route planning can continue with baseline speeds.
@@ -1088,7 +1093,21 @@ async function getRoutes(points,departure,avoid) {
   const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,params,'Baseline routing');
   const routes = usableRoutes(data.routes?.map(normalizeOSRM));
   if (!routes.length) throw new Error('No drivable route found. Try different locations.');
-  return {routes,provider:'OSRM'};
+  return {routes,provider:'OSRM',trafficIssue};
+}
+
+function trafficFallbackNote(reason) {
+  const detail = {
+    routing_configuration:'Live traffic needs server setup.',
+    routing_key_rejected:'TomTom rejected the server API key.',
+    routing_access_denied:'TomTom denied access to routing.',
+    routing_budget_reached:'FuelRoute’s traffic request limit was reached.',
+    routing_rate_limited:'TomTom is limiting traffic requests.',
+    routing_request_rejected:'TomTom rejected the route request.',
+    routing_no_results:'TomTom returned no usable route.',
+    routing_storage_unavailable:'The traffic request service is temporarily unavailable.'
+  }[reason];
+  return [detail,'Time and fuel use baseline speeds. Check current delays before leaving.'].filter(Boolean).join(' ');
 }
 
 function usableRoutes(routes = []) {
@@ -1493,6 +1512,7 @@ function markStale() {
   $('map-legend').hidden = true;
   $('log').hidden = true;
   $('traffic-impact').hidden = true;
+  $('baseline-note').hidden = true;
   $('feedback-confirmation').hidden = true;
   renderMapRoutes();
 }
@@ -1737,6 +1757,7 @@ function render() {
   $('fuel-cost').textContent = php.format(selectedSummaryFuelCost);
   $('fuel-needed').textContent = fuel.toFixed(2);
   $('drive-time').textContent = formatMinutes(route.time.at(-1));
+  $('drive-time-label').textContent = snapshot.provider === 'OSRM' ? 'Baseline drive time' : 'Drive time';
   $('distance').textContent = km.toFixed(1);
   $('toll').value = route.tollValue ?? '';
   refreshToll();
@@ -1813,7 +1834,7 @@ async function calculateTrip(event) {
     const to = chosen.at(-1).name;
     const via = chosen.slice(1,-1).map(stop => stop.name).join(' · ');
     const avoid = $('avoid').checked;
-    const {routes,provider} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
+    const {routes,provider,trafficIssue} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
     const traffic = provider === 'TomTom';
     const source = traffic ? scheduled ? 'Scheduled forecast · TomTom' : 'Live traffic-informed · TomTom' : 'Baseline · traffic unavailable';
     const time = new Date();
@@ -1832,6 +1853,8 @@ async function calculateTrip(event) {
     selected = 0;
     estimateStale = false;
     snapshot = {routes,config,source,provider,from,to,via,departure,time,stops:chosen,warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
+    $('baseline-note').hidden = traffic;
+    $('baseline-note').textContent = traffic ? '' : trafficFallbackNote(trafficIssue);
     render();
     if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
     fitMap();
@@ -1884,6 +1907,7 @@ $('trip-form').addEventListener('submit',calculateTrip);
 $('example').addEventListener('click',() => {
   if (locked) return;
   estimateStale = false;
+  $('baseline-note').hidden = true;
   demo();
   if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
   fitMap();
