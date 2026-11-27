@@ -97,9 +97,6 @@
     .topbar { min-height: 70px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
     .brand { display: flex; align-items: center; gap: 11px; font-size: 1.1rem; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; }
     .brand b { font-weight: 500; color: var(--blue); }
-    .brand-mark { width: 32px; height: 32px; position: relative; flex: 0 0 32px; background: var(--navy); border-radius: 9px; overflow: hidden; }
-    .brand-mark::before { content: ""; position: absolute; width: 12px; height: 19px; bottom: 7px; left: 10px; border-radius: 0 0 0 8px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(37deg); }
-    .brand-mark::after { content: ""; position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #9dd1d2; top: 6px; right: 9px; }
     .site-nav { display: flex; align-self: stretch; gap: 29px; }
     .site-nav button { min-height: 44px; padding: 4px 0 1px; color: var(--quiet); border: 0; border-bottom: 3px solid transparent; background: transparent; font-size: .9rem; white-space: nowrap; }
     .site-nav button[aria-current="page"] { color: var(--navy); border-color: var(--teal); font-weight: 700; }
@@ -231,7 +228,6 @@
       .site-nav button { font-size: .8125rem; }
       .preview-status { display: none; }
       .brand { font-size: 1rem; gap: 7px; }
-      .brand-mark { width: 29px; height: 29px; flex-basis: 29px; }
       main { padding-block: 22px 33px; }
       .intro { align-items: flex-start; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 14px; }
       .intro p { margin-top: 6px; }
@@ -324,9 +320,6 @@
     .skip { z-index:21; background:var(--surface); }
     .topbar { grid-template-columns: minmax(0,1fr) auto; }
     .brand b { color:var(--accent); }
-    .brand-mark { display:block; background:#30483a; }
-    .brand-mark::before { border-color:var(--header-ink); }
-    .brand-mark::after { background:var(--accent); }
     .topbar .site-nav { align-items:center; gap:8px; }
     .topbar .header-control { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px; padding:0 12px; color:var(--header-ink); border:1px solid var(--header-line); border-radius:10px; background:transparent; font-weight:650; }
     .topbar #report { border-color:transparent; }
@@ -545,9 +538,6 @@
     .topbar .header-control, .topbar #report { background:var(--header-control); color:var(--header-ink); }
     .topbar .header-control:hover, .topbar .header-control:focus-visible { background:var(--active); }
     .brand b { color:var(--warm); }
-    .brand-mark { background:var(--accent); }
-    .brand-mark::before { border-color:var(--on-accent); }
-    .brand-mark::after { background:#ffb382; }
     .report-icon { border:0; background:var(--warm-fill); color:var(--warm); }
     .theme-icon { border:0; background:var(--blue); }
     .theme-icon::after { background:var(--header-control); }
@@ -592,7 +582,7 @@
       transform:scale(.9);
       transform-origin:center;
     }
-    :is(h1,h2,h3,.small,.form-status,.summary dt,.summary dd,.search-note,.breakdown,.brand > span:nth-child(2),.footer-wrap > p):not(.sr-only) {
+    :is(h1,h2,h3,.small,.form-status,.summary dt,.summary dd,.search-note,.breakdown,.brand > span,.footer-wrap > p):not(.sr-only) {
       transform:scale(.9);
       transform-origin:left center;
     }
@@ -610,7 +600,7 @@
   <a class="skip" href="#planner-title">Skip to planner</a>
   <header>
     <div class="wrap topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>FuelRoute <b>PH</b></span></div>
+      <div class="brand"><span>FuelRoute <b>PH</b></span></div>
       <nav class="site-nav" aria-label="Help and information">
         <button type="button" id="theme-toggle" class="header-control" aria-label="Switch to dark mode">
           <span class="theme-icon" aria-hidden="true"></span><span class="control-label">Dark mode</span>
