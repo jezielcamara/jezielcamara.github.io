@@ -652,7 +652,8 @@
             <div id="imported-stops" class="group" hidden></div>
           </div>
           <div class="pump-price">
-            <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
+            <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
+            <p class="small inline-note" id="pump-price-note" role="status"></p>
             <details class="pricing">
               <summary>DOE price lookup</summary>
               <div class="group">
@@ -734,6 +735,8 @@
               <div><dt id="drive-time-label">Drive time</dt><dd><span id="drive-time"></span></dd></div>
               <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
+            <p class="small" id="estimate-price"></p>
+            <p class="small" id="estimate-caveats" hidden></p>
             <p class="small" id="result-source" role="status"></p><p class="small" id="baseline-note" hidden></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
             <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
             <div class="lower-actions">
@@ -1355,8 +1358,13 @@ async function getRoutes(points,departure,avoid) {
   }
   const params = new URLSearchParams({overview:'full',geometries:'geojson',alternatives:points.length > 2 ? 'false' : 'true',annotations:'distance,duration',steps:'true'});
   const coordinates = points.map(([lat,lon]) => lon + ',' + lat).join(';');
-  const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,params,'Baseline routing');
-  const routes = usableRoutes(data.routes?.map(normalizeOSRM));
+  let routes;
+  try {
+    const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,params,'Baseline routing');
+    routes = usableRoutes(data.routes?.map(normalizeOSRM));
+  } catch {
+    throw new Error('Routing is temporarily unavailable. Your trip inputs are still here. Try calculating again in a moment.');
+  }
   if (!routes.length) throw new Error('No drivable route found. Try different locations.');
   return {routes,provider:'OSRM',trafficIssue};
 }
@@ -1451,6 +1459,7 @@ let chosenCar = restoredCar || carCatalog.find(car => car.id === savedCar?.id) |
 let userPrice = Boolean(load('localStorage','manualPrice',false));
 let automaticArea = true;
 let cachedFuelReport = null;
+let acceptedOlderPrice = '';
 const priceBook = load('localStorage','prices',{});
 const legacyVehicles = load('localStorage','profiles',{});
 let snapshot, selected = 0, logging = null, locked = false;
@@ -1512,7 +1521,7 @@ function inputs() {
   const load = $('load').value === '' ? Number($('passengers').value) * 75 + Number($('luggage').value) : Number($('load').value);
   return {
     type, vehicle, group:chosenCar.group, economy,
-    price:Number($('price').value), load, ac:$('ac').checked ? 1 : 0,
+    price:Number($('price').value), priceSource:currentPriceSource(), load, ac:$('ac').checked ? 1 : 0,
     urban:30, stopRate:15, dwell:20
   };
 }
@@ -1554,9 +1563,33 @@ function reportDate(date) {
   return new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date));
 }
 
+function priceReportStatus(report, today = localISO(new Date()).slice(0,10)) {
+  if (!report) return 'missing';
+  if (today < report.from) return 'upcoming';
+  return today > report.to ? 'expired' : 'current';
+}
+
+function priceReference() {
+  const report = cachedFuelReport;
+  const area = $('fuel-area').value;
+  const grade = $('fuel-grade').value;
+  const rate = report?.areas[area]?.[grade];
+  const key = rate ? JSON.stringify([report.from,report.to,report.source,area,grade,rate[2]]) : '';
+  return {rate,key,status:priceReportStatus(report)};
+}
+
+function currentPriceSource() {
+  if (userPrice) return 'Your pump price';
+  const {rate,status} = priceReference();
+  if (rate?.[2] == null) return '';
+  const report = cachedFuelReport;
+  return (status === 'expired' ? 'Older DOE reference' : 'DOE reference') +
+    ' · ' + $('fuel-area').value + ' · ' + reportDate(report.from) + ' – ' + reportDate(report.to);
+}
+
 function renderFuelPrice() {
   const area = $('fuel-area').value;
-  const rate = cachedFuelReport?.areas[area]?.[$('fuel-grade').value];
+  const {rate,key,status} = priceReference();
   const source = $('price-source');
   source.hidden = !cachedFuelReport;
   if (cachedFuelReport) {
@@ -1564,23 +1597,46 @@ function renderFuelPrice() {
     source.textContent = reportDate(cachedFuelReport.from) + ' – ' + reportDate(cachedFuelReport.to);
   }
   const value = rate?.[2];
-  const dated = cachedFuelReport && localISO(new Date()).slice(0,10) > cachedFuelReport.to;
   const description = rate
     ? (value == null ? '' : 'Common price ' + php.format(value) + '/L. ') + 'Range ' + php.format(rate[0]) + '–' + php.format(rate[1]) + '/L.'
     : area ? 'DOE has no price for this grade in this area. Enter your pump price.' : 'Choose a report area or enter your pump price.';
-  $('doe-status').textContent = (dated ? 'Last verified DOE report. ' : '') + description +
-    (userPrice ? ' Using your entered price.' : '');
-  $('use-doe-price').hidden = !userPrice || value == null;
+  $('doe-status').textContent = description;
+  const useOlder = status === 'expired' && key === acceptedOlderPrice && value != null;
+  const useReference = $('use-doe-price');
+  useReference.hidden = value == null || status === 'upcoming' || (status === 'expired' ? useOlder && !userPrice : !userPrice);
+  useReference.textContent = status === 'expired' ? 'Use older DOE price' : 'Use DOE price';
+  const reportPeriod = cachedFuelReport ? source.textContent : '';
+  const note = status === 'expired'
+    ? (useOlder && !userPrice ? 'Using older DOE reference' : 'Older DOE report') + ' · ' + reportPeriod + '.'
+    : status === 'upcoming' ? 'Next DOE report starts ' + reportDate(cachedFuelReport.from) + '.'
+    : status === 'current' ? 'DOE report · ' + reportPeriod + '.' : 'DOE reference unavailable.';
+  $('pump-price-note').textContent = note + (userPrice && $('price').value ? ' Using your pump price.'
+    : !userPrice && value != null && status === 'current' ? ' Using the DOE reference.'
+    : useOlder && !userPrice ? '' : ' Enter today’s pump price.');
   if (userPrice) return;
-  const next = value ?? '';
+  const next = status === 'current' || useOlder ? value ?? '' : '';
   if ($('price').value !== String(next) && snapshot && !snapshot.demo && !locked) markStale();
   $('price').value = next;
 }
 
+function validFuelReport(data) {
+  const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const validRate = rate => Array.isArray(rate) && rate.length === 3 &&
+    Number.isFinite(rate[0]) && Number.isFinite(rate[1]) && rate[0] > 0 && rate[0] <= rate[1] &&
+    (rate[2] === null || Number.isFinite(rate[2]) && rate[2] >= rate[0] && rate[2] <= rate[1]);
+  return data && validDate(data.from) && validDate(data.to) && data.from <= data.to &&
+    typeof data.source === 'string' && /^https:\/\/(?:d24qbtp4vooyzi\.cloudfront\.net|prod-cms\.doe\.gov\.ph|doe\.gov\.ph)\//.test(data.source) &&
+    record(data.areas) && Object.keys(data.areas).length > 0 && Object.entries(data.areas).every(([area,grades]) =>
+      area.trim() && record(grades) && Object.keys(grades).length > 0 &&
+      Object.entries(grades).every(([grade,rate]) => /^(?:DIESEL(?: PLUS)?|RON (?:91|95|97|100))$/.test(grade) && validRate(rate)));
+}
+
 function applyFuelReport(data) {
-  if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.from) || !/^\d{4}-\d{2}-\d{2}$/.test(data.to) ||
-      !data.areas || !/^https:\/\/(?:d24qbtp4vooyzi\.cloudfront\.net|prod-cms\.doe\.gov\.ph|doe\.gov\.ph)\//.test(data.source)) return false;
+  if (!validFuelReport(data)) return false;
   if (cachedFuelReport && cachedFuelReport.to > data.to) return false;
+  if (priceReportStatus(data) === 'upcoming' && priceReportStatus(cachedFuelReport) === 'current') return false;
   cachedFuelReport = data;
   const previous = $('fuel-area').value;
   const options = Object.keys(data.areas).sort().map(area => {
@@ -1590,8 +1646,8 @@ function applyFuelReport(data) {
   });
   $('fuel-area').replaceChildren(new Option('Select area',''),...options);
   if (options.some(option => option.value === previous)) $('fuel-area').value = previous;
-  matchFuelArea(pins.origin);
-  renderFuelPrice();
+  if (automaticArea) matchFuelArea(pins.origin);
+  else renderFuelPrice();
   return true;
 }
 
@@ -1605,9 +1661,11 @@ async function refreshFuelPrices(manual = false) {
     const response = await fetch(fuelFeedURL,{cache:manual ? 'reload' : 'default',signal:AbortSignal.timeout(6500)});
     if (!response.ok || !applyFuelReport(await response.json())) throw new Error();
     if (manual) $('price-update').textContent = previous === cachedFuelReport.to
-      ? 'You’re viewing the latest verified report.' : 'DOE prices updated.';
+      ? 'No newer DOE report found.' : 'DOE report updated.';
   } catch {
-    if (manual) $('price-update').textContent = 'Couldn’t check for updates. The last verified report is still shown.';
+    if (manual) $('price-update').textContent = cachedFuelReport
+      ? 'Couldn’t check for updates. The last verified report is still shown.'
+      : 'Couldn’t load a DOE report. Enter your pump price.';
   } finally {
     button.disabled = false;
   }
@@ -1643,6 +1701,8 @@ function initVehicleAndPrice() {
     renderFuelPrice();
   });
   $('use-doe-price').addEventListener('click',() => {
+    const {key,status} = priceReference();
+    if (status === 'expired') acceptedOlderPrice = key;
     userPrice = false;
     save('localStorage','manualPrice',false);
     renderFuelPrice();
@@ -1977,7 +2037,10 @@ function askWhichPlace(field,matches) {
 function refreshToll() {
   const input = $('toll');
   const included = input.value !== '' && input.validity.valid;
-  $('toll-total').textContent = included ? 'Fuel + tolls ' + php.format(selectedSummaryFuelCost + Number(input.value)) : 'Tolls excluded';
+  const toll = Number(input.value);
+  $('toll-total').textContent = included
+    ? 'Toll entered: ' + php.format(toll) + ' · Fuel + tolls ' + php.format(selectedSummaryFuelCost + toll)
+    : input.value ? 'Enter a valid toll amount. Tolls excluded.' : 'Tolls excluded';
 }
 
 function render() {
@@ -2020,6 +2083,13 @@ function render() {
   const km = route.distance.at(-1) / 1000;
   selectedSummaryFuelCost = fuel * config.price;
   $('fuel-cost').textContent = php.format(selectedSummaryFuelCost);
+  $('estimate-price').textContent = php.format(config.price) + '/L · ' + (sample ? 'Example pump price' : config.priceSource);
+  const caveats = [];
+  if (!route.terrain && !sample) caveats.push('Flat terrain assumed');
+  if (route.ferry) caveats.push('Ferry segment included. Fuel assumes road travel throughout');
+  if (snapshot.provider === 'OSRM' && snapshot.scheduled) caveats.push('Departure time shifts arrival only');
+  $('estimate-caveats').textContent = caveats.join(' · ');
+  $('estimate-caveats').hidden = !caveats.length;
   $('fuel-needed').textContent = fuel.toFixed(2);
   $('drive-time').textContent = formatMinutes(route.time.at(-1));
   $('drive-time-label').textContent = snapshot.provider === 'OSRM' ? 'Baseline drive time' : 'Drive time';
@@ -2091,10 +2161,11 @@ async function calculateTrip(event) {
       const {name,detail,point:[lat,lng]} = matches[0];
       setPin(field,{name,detail,point:[lng,lat]});
     }
+    renderFuelPrice();
     const config = inputs();
     if (!(config.price > 0) || !$('price').validity.valid) {
       $('price').focus();
-      throw new Error('Choose a DOE report area with a common price or enter your pump price.');
+      throw new Error('Enter your pump price or select an available DOE reference.');
     }
     const from = chosen[0].name;
     const to = chosen.at(-1).name;
@@ -2107,7 +2178,8 @@ async function calculateTrip(event) {
     const groups = routes.map(resample);
     setStatus('Sampling terrain and estimating fuel…');
     const slopes = await terrain(groups);
-    if (revision !== inputRevision) throw new Error('Trip inputs changed. Calculate again.');
+    if (revision !== inputRevision || config.price !== Number($('price').value) ||
+        config.priceSource !== currentPriceSource()) throw new Error('Trip inputs changed. Calculate again.');
     routes.forEach((route,index) => {
       route.terrain = Boolean(slopes[index]);
       const segments = segmentize(groups[index],slopes[index]);
@@ -2118,7 +2190,7 @@ async function calculateTrip(event) {
     });
     selected = 0;
     estimateStale = false;
-    snapshot = {routes,config,source,provider,from,to,via,departure,time,stops:chosen,warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
+    snapshot = {routes,config,source,provider,from,to,via,departure,time,scheduled,stops:chosen,warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
     $('baseline-note').hidden = traffic;
     $('baseline-note').textContent = traffic ? '' : trafficFallbackNote(trafficIssue);
     render();

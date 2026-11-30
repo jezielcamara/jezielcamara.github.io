@@ -1,0 +1,178 @@
+const { test, expect } = require('@playwright/test');
+const oldReport = {
+  from:'2026-11-17',to:'2026-11-23',source:'https://doe.gov.ph/report.pdf',
+  areas:{ 'Makati City':{ DIESEL:[85,89,86.1] } }
+};
+const routePoints = [[14.48748,121.04306],[14.515,121.031],[14.54909,121.02788]];
+const routeFixture = {
+  summary: { lengthInMeters: 8100, travelTimeInSeconds: 1800 },
+  legs: [{ points: routePoints.map(([latitude,longitude]) => ({ latitude, longitude })) }]
+};
+
+async function openPlanner(page, options = {}) {
+  await page.clock.setFixedTime(new Date(options.now ?? '2026-11-29T04:00:00Z'));
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'http://127.0.0.1:8767') return route.continue();
+    if (url.pathname.endsWith('/fuel-prices.json')) {
+      const report = options.getReport ? options.getReport() : oldReport;
+      return report ? route.fulfill({ json: report }) : route.fulfill({ status: 503 });
+    }
+    if (url.pathname === '/capabilities') return route.fulfill({ json: options.capabilities ?? {} });
+    if (url.pathname === '/report' && options.reportResponse) return options.reportResponse(route);
+    if (url.pathname === '/resolve') return route.fulfill({ json: {
+      url: 'https://www.google.com/maps/dir/?api=1&origin=14.48748%2C121.04306&destination=14.54909%2C121.02788&travelmode=driving'
+    } });
+    if (url.pathname === '/route') {
+      if (options.routeResponse) return options.routeResponse(route);
+      return route.fulfill({ json: { routes: [routeFixture] } });
+    }
+    if (url.hostname === 'routing.openstreetmap.de') {
+      if (options.baselineFailure) return route.fulfill({ status: 503 });
+      return route.fulfill({ json: { routes: [{
+        geometry:{ coordinates:routePoints.map(([lat,lon])=>[lon,lat]) }, distance:8100, duration:1200, legs:[]
+      }] } });
+    }
+    if (url.pathname === '/v1/elevation') return route.fulfill({ status:503 });
+    return route.abort();
+  });
+  await page.goto('/fuelroute-ph.html');
+  await expect(page.locator('#refresh-prices')).toBeEnabled();
+}
+
+async function lookup(page) {
+  await page.getByText('DOE price lookup', { exact:true }).click();
+  await page.locator('#fuel-area').selectOption('Makati City');
+}
+
+async function importTrip(page) {
+  await page.getByRole('button',{ name:'Google Maps link',exact:true }).click();
+  await page.locator('#maps-link').fill('https://maps.app.goo.gl/fixture123');
+  await page.getByRole('button',{ name:'Import Maps link',exact:true }).click();
+  await expect(page.locator('#origin')).toHaveValue('14.48748,121.04306');
+  await expect(page.locator('#destination')).toHaveValue('14.54909,121.02788');
+}
+
+test('expired prices require a choice, and refresh preserves manual entry', async ({ page }) => {
+  await openPlanner(page);
+  await lookup(page);
+  await expect(page.locator('#pump-price-note')).toContainText('Older DOE report');
+  await expect(page.locator('#price')).toHaveValue('');
+  await page.getByRole('button',{ name:'Use older DOE price' }).click();
+  await expect(page.locator('#price')).toHaveValue(String(oldReport.areas['Makati City'].DIESEL[2]));
+  await expect(page.locator('#pump-price-note')).toContainText('Using older DOE reference');
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{ name:'Refresh prices' }).click();
+  await expect(page.locator('#price-update')).toHaveText('No newer DOE report found.');
+  await expect(page.locator('#price')).toHaveValue('85');
+  await expect(page.locator('#pump-price-note')).toContainText('Using your pump price');
+});
+
+test('current DOE prices fill automatically and a malformed refresh preserves them', async ({ page }) => {
+  let current = oldReport;
+  await openPlanner(page,{ now:'2026-11-23T15:59:59Z',getReport:()=>current });
+  await lookup(page);
+  const price = String(oldReport.areas['Makati City'].DIESEL[2]);
+  await expect(page.locator('#price')).toHaveValue(price);
+  current = { ...oldReport, to:'2026-11-30',areas:{ 'Makati City':{ DIESEL:[80,90,120] } } };
+  await page.getByRole('button',{ name:'Refresh prices' }).click();
+  await expect(page.locator('#price-update')).toContainText('last verified report');
+  await expect(page.locator('#price')).toHaveValue(price);
+});
+
+test('a short link can produce a route, with the price source, terrain caveat, and zero toll', async ({ page }) => {
+  await openPlanner(page);
+  await importTrip(page);
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{ name:'Calculate routes',exact:true }).click();
+  await expect(page.locator('#result-source')).toContainText('Live traffic-informed');
+  await expect(page.locator('#drive-time')).toHaveText('30 min');
+  await expect(page.locator('#estimate-price')).toHaveText('₱85.00/L · Your pump price');
+  await expect(page.locator('#estimate-caveats')).toContainText('Flat terrain assumed');
+  await expect(page.locator('#toll-total')).toHaveText('Tolls excluded');
+  const fuelCost = (await page.locator('#fuel-cost').textContent()).trim();
+  await page.getByRole('button',{ name:'Add toll amount' }).click();
+  await page.locator('#toll').fill('0');
+  await expect(page.locator('#toll-total')).toHaveText('Toll entered: ₱0.00 · Fuel + tolls ' + fuelCost);
+});
+
+test('scheduled route falls back to OSRM without claiming a traffic forecast', async ({ page }) => {
+  await openPlanner(page,{ routeResponse:async route => {
+    expect(route.request().postDataJSON().departure).toBe('2026-11-30T01:00:00.000Z');
+    return route.fulfill({ status:429,json:{} });
+  } });
+  await importTrip(page);
+  await page.locator('#price').fill('85');
+  await page.locator('#departure-mode').selectOption('later');
+  await page.locator('#departure').fill('2026-11-30T09:00');
+  await page.getByRole('button',{ name:'Calculate routes',exact:true }).click();
+  await expect(page.locator('#result-source')).toContainText('Baseline');
+  await expect(page.locator('#drive-time')).toHaveText('20 min');
+  await expect(page.locator('#estimate-caveats')).toContainText('Departure time shifts arrival only');
+});
+
+test('a provider outage preserves the trip and calculation can be retried', async ({ page }) => {
+  let unavailable = true;
+  await openPlanner(page,{ baselineFailure:true,routeResponse:route => unavailable
+    ? route.fulfill({ status:503,json:{} })
+    : route.fulfill({ json:{ routes:[routeFixture] } }) });
+  await importTrip(page);
+  await page.locator('#price').fill('85');
+  const calculate = page.getByRole('button',{ name:'Calculate routes',exact:true });
+  await calculate.click();
+  await expect(page.locator('#status')).toContainText('Routing is temporarily unavailable');
+  await expect(page.locator('#origin')).toHaveValue('14.48748,121.04306');
+  await expect(page.locator('#price')).toHaveValue('85');
+  unavailable = false;
+  await calculate.click();
+  await expect(page.locator('#drive-time')).toHaveText('30 min');
+});
+
+test('the header and footer fit, and theme preference survives reload', async ({ page }) => {
+  await openPlanner(page);
+  const layout = await page.evaluate(() => ({
+    viewport:document.documentElement.clientWidth,
+    content:document.documentElement.scrollWidth,
+    footerGap:document.querySelector('footer').getBoundingClientRect().top -
+      document.querySelector('#planner').getBoundingClientRect().bottom
+  }));
+  expect(layout.content).toBeLessThanOrEqual(layout.viewport);
+  expect(layout.footerGap).toBeLessThan(48);
+  const theme = page.locator('#theme-toggle');
+  const report = page.locator('#report');
+  if (layout.viewport <= 760) {
+    const size = await report.boundingBox();
+    expect(size.width).toBeLessThanOrEqual(48);
+    expect(size.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.locator('.brand')).toHaveText('FuelRoute PH');
+  await expect(page.locator('.brand svg, .brand img')).toHaveCount(0);
+  await theme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await theme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+});
+
+test('reports can be retried without including trip details', async ({ page }) => {
+  const reports = [];
+  await openPlanner(page,{ reportResponse:route => {
+    reports.push(route.request().postDataJSON());
+    return route.fulfill({ status:reports.length === 1 ? 503 : 200,json:{} });
+  } });
+  await page.getByRole('button',{ name:'Report a problem' }).click();
+  const dialog = page.getByRole('dialog',{ name:'Report a problem' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('What went wrong?').selectOption('display');
+  const send = dialog.getByRole('button',{ name:'Send report' });
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('Could not send');
+  await send.click();
+  await expect(dialog.getByRole('status')).toContainText('Your report was sent');
+  expect(reports).toHaveLength(2);
+  expect(reports[0]).toEqual({ id:expect.any(String),category:'display',version:expect.any(String),source:'none' });
+  expect(reports[1]).toEqual(reports[0]);
+  await dialog.getByRole('button',{ name:'Close' }).click();
+  await expect(dialog).toBeHidden();
+});

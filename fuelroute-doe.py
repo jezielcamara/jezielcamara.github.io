@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
@@ -23,6 +24,10 @@ PERIOD = re.compile(
     r"(?:([A-Za-z]{3,9})\.?\s+)?(\d{1,2})\s*,?\s*(20\d{2})\b", re.I
 )
 NUMBER = r"\d{1,3}\.\d{2}"
+
+
+def philippine_today():
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
 
 
 def fetch(url):
@@ -48,7 +53,7 @@ def period(text):
             end = dt.date(int(year), m2, int(day2))
         except ValueError:
             continue
-        if 2 <= (end - start).days <= 10 and end <= dt.date.today() + dt.timedelta(days=10):
+        if 2 <= (end - start).days <= 10 and end <= philippine_today() + dt.timedelta(days=10):
             return start.isoformat(), end.isoformat()
     raise ValueError("Report period could not be verified")
 
@@ -127,8 +132,7 @@ def parse_report(link):
     return start, end, prices
 
 
-def main():
-    output = Path("fuel-prices.json")
+def main(output=Path("fuel-prices.json")):
     previous = json.loads(output.read_text(encoding="utf-8"))
     html = BeautifulSoup(fetch(INDEX), "html.parser")
     links = {}
@@ -136,7 +140,7 @@ def main():
         link = urljoin(INDEX, anchor["href"])
         if urlsplit(link).hostname not in HOSTS or not urlsplit(link).path.lower().endswith(".pdf"):
             continue
-        year = dt.date.today().year
+        year = philippine_today().year
         for candidate_year in (year, year - 1):
             try:
                 _, end = period(f"{anchor.get_text(' ', strip=True)} {candidate_year}")
@@ -170,6 +174,8 @@ def main():
             print("Rows unavailable to the extractor: " + ", ".join(missing))
     newest = [(link, end) for link, end in links.items() if end > previous["to"]]
     errors = []
+    upcoming = []
+    today = philippine_today().isoformat()
     for link, listed_end in sorted(newest, key=lambda row: row[1], reverse=True)[:3]:
         try:
             start, end, prices = parse_report(link)
@@ -178,13 +184,23 @@ def main():
         except (ValueError, OSError) as error:
             errors.append(str(error))
             continue
+        if start > today:
+            upcoming.append(start)
+            continue
         doc = {"from": start, "to": end, "source": link, "areas": prices}
         output.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Validated report ending {end}: {len(prices)} cities")
+        for error in errors:
+            print(f"Could not verify a newer candidate: {error}", file=sys.stderr)
         return
     if errors:
         raise RuntimeError("Kept the last verified report. " + "; ".join(errors))
-    print("No newer report in the DOE index")
+    if upcoming:
+        print(f"Newer report starts {min(upcoming)}. Kept the last verified report.")
+    elif previous["to"] < today:
+        print(f"No newer report in the DOE index. The last verified report expired {previous['to']}.")
+    else:
+        print("No newer report in the DOE index")
 
 
 if __name__ == "__main__":
