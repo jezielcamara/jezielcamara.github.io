@@ -19,6 +19,7 @@ async function openPlanner(page, options = {}) {
       return report ? route.fulfill({ json: report }) : route.fulfill({ status: 503 });
     }
     if (url.pathname === '/capabilities') return route.fulfill({ json: options.capabilities ?? {} });
+    if (url.pathname === '/price-feedback' && options.priceResponse) return options.priceResponse(route);
     if (url.pathname === '/report' && options.reportResponse) return options.reportResponse(route);
     if (url.pathname === '/resolve') return route.fulfill({ json: {
       url: 'https://www.google.com/maps/dir/?api=1&origin=14.48748%2C121.04306&destination=14.54909%2C121.02788&travelmode=driving'
@@ -175,4 +176,65 @@ test('reports can be retried without including trip details', async ({ page }) =
   expect(reports[1]).toEqual(reports[0]);
   await dialog.getByRole('button',{ name:'Close' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('only a successful live calculation offers an optional fuel-cost vote', async ({ page }) => {
+  const votes = [];
+  await openPlanner(page,{ capabilities:{priceFeedback:true},priceResponse:route => {
+    votes.push(route.request().postDataJSON());
+    return route.fulfill({ json:{ok:true} });
+  } });
+  const rating = page.getByRole('region',{name:'Was the fuel cost accurate?'});
+  await expect(rating).toBeHidden();
+  await importTrip(page);
+  await page.locator('#price').fill('85.25');
+  const calculate = page.getByRole('button',{name:'Calculate routes',exact:true});
+  await calculate.click();
+  await expect(rating).toBeVisible();
+  await rating.getByRole('button',{name:'Skip',exact:true}).click();
+  await expect(rating).toBeHidden();
+  expect(votes).toHaveLength(0);
+  if (await page.getByRole('button',{name:'Show planner',exact:true}).isVisible()) {
+    await page.getByRole('button',{name:'Show planner',exact:true}).click();
+  }
+  await calculate.click();
+  const cost = await page.locator('#fuel-cost').textContent();
+  await rating.getByRole('button',{name:'Yes',exact:true}).click();
+  await expect(rating).toContainText('Your vote was saved.');
+  expect(votes).toEqual([{
+    id:expect.any(String),version:'map-planner-2',vote:'up',direction:null,
+    vehicle:'innova-2016-diesel',vehicleType:'mpv',fuel:'diesel',unitPriceCentavos:8525,
+    costCentavos:Math.round(Number(cost.replace(/[^0-9.]/g,'')) * 100),
+    priceKind:'manual',distance:'under10',routing:'traffic'
+  }]);
+});
+
+test('a negative vote waits for a comparison and can retry with the same data', async ({ page }) => {
+  const votes = [];
+  await openPlanner(page,{ capabilities:{priceFeedback:true},priceResponse:route => {
+    votes.push(route.request().postDataJSON());
+    return route.fulfill({ status:votes.length === 1 ? 503 : 200,json:{ok:votes.length > 1} });
+  } });
+  await importTrip(page);
+  await page.locator('#vehicle').click();
+  await page.getByText('Add my car',{exact:true}).click();
+  await page.locator('#custom-car-name').fill('My private car name');
+  await page.locator('#custom-body-style').selectOption('pickup');
+  await page.locator('#custom-economy').fill('12');
+  await page.getByRole('button',{name:'Use this car'}).click();
+  await page.locator('#price').fill('71.50');
+  await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
+  const rating = page.getByRole('region',{name:'Was the fuel cost accurate?'});
+  await rating.getByRole('button',{name:'No',exact:true}).click();
+  await expect(rating.getByRole('button',{name:'No',exact:true})).toHaveAttribute('aria-expanded','true');
+  await expect(rating.getByRole('button',{name:'Estimate was too high'})).toBeVisible();
+  expect(votes).toHaveLength(0);
+  await rating.getByRole('button',{name:'Estimate was too low'}).click();
+  await expect(rating).toContainText('Couldn’t save your vote.');
+  await rating.getByRole('button',{name:'Retry vote'}).click();
+  await expect(rating).toContainText('Your vote was saved.');
+  expect(votes).toHaveLength(2);
+  expect(votes[0]).toMatchObject({vote:'down',direction:'estimate_low',vehicle:'custom',vehicleType:'pickup',fuel:'gasoline',unitPriceCentavos:7150});
+  expect(JSON.stringify(votes[0])).not.toContain('My private car name');
+  expect(votes[1]).toEqual(votes[0]);
 });

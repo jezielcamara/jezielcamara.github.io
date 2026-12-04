@@ -574,6 +574,20 @@
       .topbar .header-control, .topbar #report { padding-inline:0; }
       #planner .panel-head h1 { font-size:1.4rem; }
     }
+    .price-rating { margin:8px 0; padding:8px 10px; border-radius:10px; background:var(--wash); }
+    .price-rating-line, .price-rating-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
+    .price-rating-line { justify-content:space-between; }
+    .price-rating-actions button { min-height:36px; padding:4px 9px; }
+    .price-rating-actions button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); color:var(--blue); }
+    .price-rating .small { margin:3px 0; }
+    .price-rating .rating-icon { font-size:1rem; line-height:1; }
+    @media (pointer:coarse) { .price-rating-actions button { min-height:44px; } }
+    @media (prefers-reduced-motion:no-preference) {
+      .price-rating:not([hidden]) { animation:price-rating-in .2s ease-out both; }
+      @keyframes price-rating-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
+      #price-rating-direction:not([hidden]) { animation:price-rating-reveal .2s ease-out both; }
+      @keyframes price-rating-reveal { from { clip-path:inset(0 0 100% 0); } to { clip-path:inset(0); } }
+    }
     @supports (-webkit-touch-callout:none) {
       @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
     }
@@ -736,6 +750,29 @@
               <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
             <p class="small" id="estimate-price"></p>
+            <section class="price-rating" id="price-rating" aria-labelledby="price-rating-title" hidden>
+              <div class="price-rating-line">
+                <strong id="price-rating-title">Was the fuel cost accurate?</strong>
+                <div class="price-rating-actions" id="price-rating-votes">
+                  <button class="btn" type="button" id="price-rating-up"><span class="rating-icon" aria-hidden="true">&#128077;</span> Yes</button>
+                  <button class="btn" type="button" id="price-rating-down" aria-expanded="false" aria-controls="price-rating-direction"><span class="rating-icon" aria-hidden="true">&#128078;</span> No</button>
+                  <button class="text-btn" type="button" id="price-rating-skip">Skip</button>
+                </div>
+              </div>
+              <p class="small" id="price-rating-disclosure">Sharing a vote sends your vehicle type and fuel price per liter with the estimate. <a href="fuelroute-privacy.html#price-feedback">Details</a></p>
+              <div id="price-rating-direction" hidden>
+                <p class="small" id="price-rating-direction-title">How did the estimate compare with your actual fuel cost?</p>
+                <div class="price-rating-actions" role="group" aria-labelledby="price-rating-direction-title">
+                  <button class="btn" type="button" data-price-direction="estimate_low">Estimate was too low</button>
+                  <button class="btn" type="button" data-price-direction="estimate_high">Estimate was too high</button>
+                </div>
+              </div>
+              <p class="small" id="price-rating-status" role="status"></p>
+              <div class="price-rating-actions" id="price-rating-retry-actions" hidden>
+                <button class="btn" type="button" id="price-rating-retry">Retry vote</button>
+                <button class="text-btn" type="button" id="price-rating-cancel">Skip</button>
+              </div>
+            </section>
             <p class="small" id="estimate-caveats" hidden></p>
             <p class="small" id="result-source" role="status"></p><p class="small" id="baseline-note" hidden></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
             <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
@@ -780,6 +817,7 @@
       <form id="custom-car-form" class="group">
         <label>Vehicle name<input id="custom-car-name" maxlength="65" required placeholder="Make, model and year"></label>
         <label>Fuel type<select id="custom-fuel"><option value="gasoline">Gasoline</option><option value="diesel">Diesel</option></select></label>
+        <label>Vehicle type<select id="custom-body-style"><option value="other">Other or unsure</option><option value="sedan">Sedan</option><option value="hatchback">Hatchback</option><option value="mpv">MPV</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option></select></label>
         <label>Average fuel economy (km/L)<input id="custom-economy" type="number" min="1" max="100" step=".1" required placeholder="From your dashboard"></label>
         <div class="split">
           <label>City km/L (optional)<input id="custom-city" type="number" min="1" max="100" step=".1"></label>
@@ -1520,7 +1558,9 @@ function inputs() {
   const economy = id === 'custom' ? {combined:chosenCar.combined,city:chosenCar.city,highway:chosenCar.highway} : null;
   const load = $('load').value === '' ? Number($('passengers').value) * 75 + Number($('luggage').value) : Number($('load').value);
   return {
-    type, vehicle, group:chosenCar.group, economy,
+    type, vehicle, group:chosenCar.group, economy, vehicleId:id,
+    vehicleType:id === 'custom' ? chosenCar.bodyStyle || 'other' : chosenCar.group,
+    priceKind:userPrice ? 'manual' : priceReference().status === 'expired' ? 'older-doe' : 'doe',
     price:Number($('price').value), priceSource:currentPriceSource(), load, ac:$('ac').checked ? 1 : 0,
     urban:30, stopRate:15, dwell:20
   };
@@ -1687,7 +1727,7 @@ function initVehicleAndPrice() {
     event.preventDefault();
     const name = $('custom-car-name').value.trim();
     if (!name) { $('custom-car-name').focus(); return; }
-    chooseVehicle({id:'custom',name,type:$('custom-fuel').value,group:'other',
+    chooseVehicle({id:'custom',name,type:$('custom-fuel').value,group:'other',bodyStyle:$('custom-body-style').value,
       combined:Number($('custom-economy').value),city:Number($('custom-city').value) || null,
       highway:Number($('custom-highway').value) || null});
   });
@@ -1839,6 +1879,7 @@ function markStale() {
   $('traffic-impact').hidden = true;
   $('baseline-note').hidden = true;
   $('feedback-confirmation').hidden = true;
+  renderPriceRating();
   renderMapRoutes();
 }
 
@@ -2071,6 +2112,7 @@ function render() {
     button.append(name,item('span',formatMinutes(route.time.at(-1))),item('span',fuel.toFixed(2) + ' L'),
       item('span',php.format(fuel * config.price),'route-cost'));
     button.addEventListener('click',() => {
+      if (snapshot.rating && !snapshot.rating.payload) snapshot.rating.expanded = false;
       selected = index;
       render();
       fitMap();
@@ -2084,6 +2126,7 @@ function render() {
   selectedSummaryFuelCost = fuel * config.price;
   $('fuel-cost').textContent = php.format(selectedSummaryFuelCost);
   $('estimate-price').textContent = php.format(config.price) + '/L · ' + (sample ? 'Example pump price' : config.priceSource);
+  renderPriceRating();
   const caveats = [];
   if (!route.terrain && !sample) caveats.push('Flat terrain assumed');
   if (route.ferry) caveats.push('Ferry segment included. Fuel assumes road travel throughout');
@@ -2190,7 +2233,8 @@ async function calculateTrip(event) {
     });
     selected = 0;
     estimateStale = false;
-    snapshot = {routes,config,source,provider,from,to,via,departure,time,scheduled,stops:chosen,warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
+    snapshot = {routes,config,source,provider,from,to,via,departure,time,scheduled,stops:chosen,
+      rating:{}, warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
     $('baseline-note').hidden = traffic;
     $('baseline-note').textContent = traffic ? '' : trafficFallbackNote(trafficIssue);
     render();
@@ -2788,13 +2832,13 @@ function demo() {
 
 
 const modelVersion = 'map-planner-2';
-const feedbackFeatures = {pilot:false,usage:false};
+const feedbackFeatures = {pilot:false,usage:false,priceFeedback:false};
 let pendingReport, pendingMeasurement;
+const distanceBand = km => km < 10 ? 'under10' : km < 30 ? '10to29' : km < 100 ? '30to99' : '100plus';
 
 function pilotPayload(log,actual) {
-  const distance = log.km < 10 ? 'under10' : log.km < 30 ? '10to29' : log.km < 100 ? '30to99' : '100plus';
   return {
-    id:crypto.randomUUID(),version:modelVersion,distance,group:log.group,source:log.source,
+    id:crypto.randomUUID(),version:modelVersion,distance:distanceBand(log.km),group:log.group,source:log.source,
     fuel:log.type,estimate:Number(log.base.toFixed(2)),actual,
     method:$('measurement-method').value, road:$('road-condition').value,
     estimatedMinutes:Math.max(1,Math.round(log.time / 60)),
@@ -2808,6 +2852,49 @@ async function sendFeedback(path,payload) {
     body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error('Feedback unavailable');
+}
+
+function renderPriceRating() {
+  const rating = snapshot?.rating;
+  const visible = feedbackFeatures.priceFeedback && rating && !rating.skipped && !estimateStale;
+  $('price-rating').hidden = !visible;
+  if (!visible) return;
+  const canVote = !rating.payload;
+  $('price-rating-votes').hidden = !canVote;
+  $('price-rating-disclosure').hidden = !canVote;
+  $('price-rating-direction').hidden = !canVote || !rating.expanded;
+  $('price-rating-down').setAttribute('aria-expanded',String(canVote && Boolean(rating.expanded)));
+  $('price-rating-retry-actions').hidden = rating.status !== 'failed';
+  $('price-rating-status').textContent = {
+    sending:'Saving vote…', saved:'Thanks. Your vote was saved.', failed:'Couldn’t save your vote.'
+  }[rating.status] || '';
+}
+
+async function savePriceRating(direction = null) {
+  const trip = snapshot;
+  const rating = trip?.rating;
+  if (!feedbackFeatures.priceFeedback || !rating || rating.skipped || estimateStale ||
+      rating.status === 'sending' || rating.status === 'saved') return;
+  if (!rating.payload) {
+    const {config} = trip;
+    const route = trip.routes[selected];
+    rating.payload = {
+      id:crypto.randomUUID(),version:modelVersion,vote:direction ? 'down' : 'up',direction,
+      vehicle:config.vehicleId,vehicleType:config.vehicleType,fuel:config.type,
+      unitPriceCentavos:Math.round(config.price * 100),costCentavos:Math.round(route.result.liters * config.price * 100),
+      priceKind:config.priceKind,distance:distanceBand(route.distance.at(-1) / 1000),
+      routing:trip.provider === 'OSRM' ? 'baseline' : trip.scheduled ? 'forecast' : 'traffic'
+    };
+  }
+  rating.status = 'sending';
+  renderPriceRating();
+  try {
+    await sendFeedback('/price-feedback',rating.payload);
+    rating.status = 'saved';
+  } catch {
+    rating.status = 'failed';
+  }
+  if (snapshot === trip) renderPriceRating();
 }
 
 function trackUsage(event) {
@@ -2833,13 +2920,32 @@ function openDataSettings() {
 function initFeedback() {
   fetch(apiOrigin + '/capabilities',{signal:AbortSignal.timeout(5000)})
     .then(response => response.ok ? response.json() : {})
-    .then(({pilot,usage}) => {
+    .then(({pilot,usage,priceFeedback}) => {
       feedbackFeatures.pilot = pilot === true;
       feedbackFeatures.usage = usage === true;
+      feedbackFeatures.priceFeedback = priceFeedback === true;
       if ($('data-dialog').open) updateDataControls();
       if (snapshot) render();
       trackUsage('planner_opened');
     }).catch(() => {});
+  $('price-rating-up').addEventListener('click',() => savePriceRating());
+  $('price-rating-down').addEventListener('click',() => {
+    const rating = snapshot?.rating;
+    if (!rating || rating.payload || estimateStale) return;
+    rating.expanded = !rating.expanded;
+    renderPriceRating();
+  });
+  document.querySelectorAll('[data-price-direction]').forEach(button =>
+    button.addEventListener('click',() => savePriceRating(button.dataset.priceDirection)));
+  $('price-rating-retry').addEventListener('click',() => savePriceRating());
+  for (const id of ['price-rating-skip','price-rating-cancel']) {
+    $(id).addEventListener('click',() => {
+      if (!snapshot?.rating) return;
+      snapshot.rating.skipped = true;
+      renderPriceRating();
+      $('result-title').focus({preventScroll:true});
+    });
+  }
   $('report').addEventListener('click',() => $('report-dialog').showModal());
   $('data-settings').addEventListener('click',openDataSettings);
   if (location.hash === '#data-settings') openDataSettings();
