@@ -178,19 +178,24 @@ test('reports can be retried without including trip details', async ({ page }) =
   await expect(dialog).toBeHidden();
 });
 
-test('only a successful live calculation offers an optional fuel-cost vote', async ({ page }) => {
+test('a successful calculation offers a delayed standalone fuel-cost vote', async ({ page }) => {
   const votes = [];
   await openPlanner(page,{ capabilities:{priceFeedback:true},priceResponse:route => {
     votes.push(route.request().postDataJSON());
     return route.fulfill({ json:{ok:true} });
   } });
-  const rating = page.getByRole('region',{name:'Was the cost right?'});
+  const rating = page.getByRole('dialog',{name:'Was the cost right?'});
+  const result = page.getByRole('heading',{name:'Trip estimate'});
+  await expect(page.locator('#results #price-rating')).toHaveCount(0);
   await expect(rating).toBeHidden();
   await importTrip(page);
   await page.locator('#price').fill('85.25');
   const calculate = page.getByRole('button',{name:'Calculate routes',exact:true});
   await calculate.click();
+  await expect(result).toBeVisible();
+  await expect(rating).toBeHidden();
   await expect(rating).toBeVisible();
+  await expect(result).toBeFocused();
   await rating.getByRole('button',{name:'Skip rating',exact:true}).click();
   await expect(rating).toBeHidden();
   expect(votes).toHaveLength(0);
@@ -224,10 +229,13 @@ test('a negative vote waits for a comparison and can retry with the same data', 
   await page.getByRole('button',{name:'Use this car'}).click();
   await page.locator('#price').fill('71.50');
   await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
-  const rating = page.getByRole('region',{name:'Was the cost right?'});
+  const rating = page.getByRole('dialog',{name:'Was the cost right?'});
   const down = rating.getByRole('button',{name:'No, fuel cost looks off',exact:true});
   await down.click();
-  await expect(down).toHaveAttribute('aria-expanded','true');
+  await expect(down).toBeHidden();
+  await rating.getByRole('button',{name:'Back to rating'}).click();
+  await expect(down).toBeFocused();
+  await down.click();
   await expect(rating.getByRole('button',{name:'Estimate was too high'})).toBeVisible();
   expect(votes).toHaveLength(0);
   await rating.getByRole('button',{name:'Estimate was too low'}).click();
@@ -238,6 +246,23 @@ test('a negative vote waits for a comparison and can retry with the same data', 
   expect(votes[0]).toMatchObject({vote:'down',direction:'estimate_low',vehicle:'custom',vehicleType:'pickup',fuel:'gasoline',unitPriceCentavos:7150});
   expect(JSON.stringify(votes[0])).not.toContain('My private car name');
   expect(votes[1]).toEqual(votes[0]);
+});
+
+test('changing trip inputs cancels a pending feedback prompt', async ({ page }) => {
+  await page.clock.install();
+  await openPlanner(page,{capabilities:{priceFeedback:true}});
+  await importTrip(page);
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Trip estimate'})).toBeVisible();
+  const rating = page.getByRole('dialog',{name:'Was the cost right?'});
+  await expect(rating).toBeHidden();
+  const showPlanner = page.getByRole('button',{name:'Show planner',exact:true});
+  if (await showPlanner.isVisible()) await showPlanner.click();
+  await page.locator('#price').fill('86');
+  await expect(page.locator('#result-source')).toHaveText('Previous estimate');
+  await page.clock.fastForward(3500);
+  await expect(rating).toBeHidden();
 });
 
 test('help and the compact planner disclosures are available without extra copy', async ({ page }) => {
