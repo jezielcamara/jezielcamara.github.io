@@ -370,7 +370,7 @@
     #planner .map-card, #planner .map-frame { position: absolute; inset: 0; height: auto; border-radius: 0; }
     #planner .map-card { z-index: 0; background: var(--map-wash); }
     #planner .map-frame { background:var(--map-wash); }
-    #planner .map-tools { top: 18px; right: 18px; border-radius: 11px; box-shadow:var(--shadow); border:1px solid var(--rule); }
+    #planner .map-tools { top:16px; left:calc(24px + var(--panel)); right:auto; z-index:504; border-radius:11px; box-shadow:var(--shadow); border:1px solid var(--rule); }
     .map-tools button { background:var(--surface); color:var(--ink); }
     .map-tools button + button { border-top:1px solid var(--rule); }
     .map-legend, .map-attribution, .maplibregl-ctrl.maplibregl-ctrl-attrib { background:var(--surface); color:var(--ink); }
@@ -407,7 +407,7 @@
     .vehicle-pick { display: grid; text-align: left; background: var(--wash); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 11px; }
     .vehicle-pick:hover { background:var(--active); }
     #vehicle-options { max-height: 26dvh; overflow: auto; }
-    #planner #results { position:absolute; z-index:502; top:16px; right:77px; width:min(392px, calc(100% - var(--panel) - 112px)); max-height:calc(100% - 85px); display:grid; gap:var(--control-gap); overflow:auto; overscroll-behavior:contain; padding:var(--panel-inset); border:1px solid var(--rule); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); }
+    #planner #results { position:absolute; z-index:502; top:16px; right:16px; width:min(392px, calc(100% - var(--panel) - 92px)); max-height:calc(100% - 85px); display:grid; gap:var(--control-gap); overflow:auto; overscroll-behavior:contain; padding:var(--panel-inset); border:1px solid var(--rule); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); }
     #planner #result-title { font-size: 1.12rem; }
     .summary { margin:0; padding:0; gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)); background:none; }
     .summary > div, .summary > div:first-child { padding:7px 10px; border:0; border-radius:9px; background:var(--wash); }
@@ -432,14 +432,15 @@
       #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 60%; border-radius: 17px; }
       .panel-head { padding-top:8px; }
       .panel-head h1 { font-size: 1.35rem; }
-      #planner .map-tools { top: 8px; right: 8px; }
+      #planner .map-tools { top:auto; left:auto; right:9px; bottom:calc(17px + var(--planner-card-height, 56px)); }
       #map .maplibregl-ctrl-bottom-right { top:0; bottom:auto; left:0; right:auto; max-width:calc(100% - 62px); }
       #map .maplibregl-ctrl-attrib { margin:0; }
       #planner .map-attribution { top: 1px; bottom: auto; left: 0; right: auto; font-size: .64rem; }
       #planner .map-legend { top: 30px; left: 9px; bottom: auto; }
       #planner .map-foot { top: 29px; bottom: auto; left: 9px; right: 59px; max-width: calc(100% - 69px); font-size: .74rem; }
       #planner .map-legend:not([hidden]) + .map-foot { top: 62px; }
-      #planner #results { top:auto; left:9px; right:9px; bottom:70px; width:auto; max-height:54%; }
+      #planner #results { top:auto; left:9px; right:9px; bottom:calc(17px + var(--planner-card-height, 53px)); width:auto; max-height:54%; }
+      #planner:has(.map-ready) #results { right:61px; }
       #planner:not(.panel-collapsed) #results { display: none; }
       #planner #results .summary dd { font-size:clamp(1.12rem, 5vw, 1.35rem); }
       #planner #results .summary dt { font-size:.76rem; }
@@ -565,6 +566,16 @@
     .price-rating-actions { flex-wrap:wrap; }
     #price-rating-disclosure { margin-inline-start:auto; }
     #price-rating-back .ui-icon { transform:rotate(180deg); }
+    #pick-on-map { justify-self:start; }
+    #map-picker { display:grid; gap:var(--control-gap); padding:0 var(--panel-inset) 12px; }
+    #map-picker .btn[aria-pressed="true"] { background:var(--active); color:var(--blue); }
+    #map-picker .picker-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--control-gap); }
+    #planner.is-picking :is(#results,#map-legend,#map-foot) { display:none; }
+    #planner.is-picking :is(#map.leaflet-container,.maplibregl-canvas-container) { cursor:crosshair; }
+    #planner.is-picking :is(.fuel-pin,.spot) { pointer-events:none; }
+    #map-pick-crosshair { position:absolute; z-index:499; top:50%; left:50%; translate:-50% -50%; width:24px; height:24px; pointer-events:none; color:var(--blue); background:var(--surface); border-radius:50%; display:none; place-items:center; }
+    #planner.is-picking #map:has(.maplibregl-canvas:focus-visible) + #map-pick-crosshair,
+    #planner.is-picking #map:focus-visible + #map-pick-crosshair { display:grid; }
     @media (max-width:760px) {
       .price-rating { inset:calc(56px + env(safe-area-inset-top, 0px) + 10px) 0 auto; margin-inline:auto; }
     }
@@ -657,6 +668,7 @@
       <symbol id="ui-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="ui-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></symbol>
       <symbol id="ui-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="ui-fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
       <symbol id="ui-car" viewBox="0 0 24 24"><path d="m5 10 2-5h10l2 5M5 17v3m14-3v3M3 11l2-1h14l2 1v6H3Zm3 3h2m8 0h2"/></symbol>
       <symbol id="ui-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v1"/></symbol>
       <symbol id="ui-bag" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M8 10v7m8-7v7"/></symbol>
@@ -745,6 +757,8 @@
               <p class="small search-note" id="destination-note" role="status" hidden></p>
             </div>
             <div id="imported-stops" class="group" hidden></div>
+            <button type="button" id="pick-on-map" class="btn action-label" aria-controls="map-picker" disabled><span data-icon="pin"></span>Pick on map</button>
+            <p class="small" id="map-pick-unavailable" hidden>Map pinning is unavailable. You can still enter places.</p>
           </div>
           <div class="vehicle-head">
             <div class="icon-field">
@@ -805,6 +819,18 @@
             <p id="status" class="form-status" role="status"></p>
           </div>
           </form>
+          <div id="map-picker" role="group" aria-label="Pick trip points" hidden>
+            <div class="split">
+              <button type="button" class="btn" data-pick-point="origin" aria-pressed="true">A · Start</button>
+              <button type="button" class="btn" data-pick-point="destination" aria-pressed="false">B · Destination</button>
+            </div>
+            <p class="small" id="map-pick-status" role="status"></p>
+            <p class="sr-only" id="map-pick-keyboard">Focus the map, pan with the arrow keys, and press Enter to place the pin at the crosshair.</p>
+            <div class="picker-actions">
+              <button type="button" class="text-btn" id="cancel-map-pick">Cancel</button>
+              <button type="button" class="btn primary" id="apply-map-pins" disabled>Use pins</button>
+            </div>
+          </div>
         </aside>
 
         <div class="result-column">
@@ -815,11 +841,7 @@
               <p id="map-loading" class="small">Loading Metro Manila map…</p>
               <iframe id="map-fallback" title="OpenStreetMap map" loading="lazy" hidden></iframe>
               <div id="map" aria-label="Map of Metro Manila"></div>
-              <div class="map-tools" aria-label="Map controls" hidden>
-                <button type="button" data-map="in" aria-label="Zoom in">+</button>
-                <button type="button" data-map="out" aria-label="Zoom out">−</button>
-                <button type="button" data-map="reset" aria-label="Fit the map">⌖</button>
-              </div>
+              <span id="map-pick-crosshair" data-icon="plus" aria-hidden="true"></span>
               <div id="map-legend" class="map-legend" aria-label="Route line legend" hidden>
                 <span><i class="keyline" aria-hidden="true"></i>Selected route</span>
                 <span><i class="keyline alt" aria-hidden="true"></i>Alternative</span>
@@ -866,6 +888,11 @@
             </div>
           </section>
         </div>
+      </div>
+      <div class="map-tools" role="group" aria-label="Map controls" hidden>
+        <button type="button" data-map="in" aria-label="Zoom in">+</button>
+        <button type="button" data-map="out" aria-label="Zoom out">-</button>
+        <button type="button" data-map="reset" aria-label="Fit the map" data-icon="fit"></button>
       </div>
     </section>
 
@@ -1083,6 +1110,7 @@ function initPlannerControls() {
   });
   window.addEventListener('resize',placeHelp);
   window.addEventListener('scroll',placeHelp,{capture:true,passive:true});
+  return closeHelp;
 }
 
 
@@ -1529,12 +1557,18 @@ function segmentize(points, heights) {
   const scale = points.at(-1).t / raw.reduce((a, b) => a + b.s, 0);
   return raw.map(segment => ({ ...segment, s: segment.s * scale }));
 }
-async function request(base, params, provider) {
+async function request(base, params, provider, acceptedCodes = []) {
   const url = new URL(base);
   url.search = params;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error(String(response.status));
+    if (!response.ok) {
+      if (acceptedCodes.length) {
+        const data = await response.json().catch(() => null);
+        if (acceptedCodes.includes(data?.code)) return data;
+      }
+      throw new Error(String(response.status));
+    }
     return await response.json();
   } catch (error) {
     const status = /^\d{3}$/.test(error.message) ? ' (' + error.message + ')' : '';
@@ -1596,12 +1630,13 @@ async function getRoutes(points,departure,avoid) {
   const coordinates = points.map(([lat,lon]) => lon + ',' + lat).join(';');
   let routes;
   try {
-    const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,params,'Baseline routing');
+    const data = await request('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + coordinates,
+      params,'Baseline routing',['NoRoute','NoSegment']);
     routes = usableRoutes(data.routes?.map(normalizeOSRM));
   } catch {
     throw new Error('Routing is temporarily unavailable. Your trip inputs are still here. Try calculating again in a moment.');
   }
-  if (!routes.length) throw new Error('No drivable route found. Try different locations.');
+  if (!routes.length) throw new Error('No drivable route found. Try moving A or B closer to a road.');
   return {routes,provider:'OSRM'};
 }
 
@@ -2032,6 +2067,7 @@ const placeSamples = [
 ];
 
 function switchMode(next) {
+  if (next !== mode) closePlannerHelp();
   if (next !== 'link' && linkRequest) cancelLinkImport();
   mode = next;
   $('maps-link').disabled = mode !== 'link';
@@ -2131,7 +2167,8 @@ function initPlaceInteraction() {
       else handleSearchKeys(event,field);
     });
     document.addEventListener('pointerdown',event => {
-      if (!input.closest('.search-wrapper').contains(event.target)) {
+      // Keep the button in place until its click opens the map picker.
+      if (!event.target.closest('#pick-on-map') && !input.closest('.search-wrapper').contains(event.target)) {
         state.choosing = false;
         clearTimeout(state.timer);
         state.controller?.abort();
@@ -2359,7 +2396,7 @@ function render() {
 
 async function calculateTrip(event) {
   event.preventDefault();
-  if (locked || linkRequest) return;
+  if (locked || linkRequest || mapPick) return;
   if (mode === 'link' && !await importLink()) return;
   const scheduled = $('departure-mode').value === 'later';
   const departure = scheduled ? new Date($('departure').value + ':00+08:00') : new Date();
@@ -2372,6 +2409,7 @@ async function calculateTrip(event) {
   dismissPriceRating();
   locked = true;
   calculate.disabled = true;
+  $('pick-on-map').disabled = true;
   trackUsage('calculation_started');
   $('feedback-confirmation').hidden = true;
   calculate.setAttribute('aria-busy','true');
@@ -2449,6 +2487,7 @@ async function calculateTrip(event) {
   } finally {
     locked = false;
     calculate.disabled = false;
+    $('pick-on-map').disabled = !mapReady;
     calculate.removeAttribute('aria-busy');
   }
 }
@@ -2665,6 +2704,8 @@ let map;
 let mapReady = false;
 let mapEngine;
 let routeLayer;
+let mapPick;
+let mapPickTap;
 let markers = [];
 let lastAnimatedRoute;
 let basemapTheme = [];
@@ -2679,21 +2720,22 @@ function mapTheme() {
 }
 
 function mapStops() {
-  const waypoints = snapshot && !estimateStale && snapshot.stops
-    ? snapshot.stops : [pins.origin,...stopFields.map(field => pins[field]),pins.destination]
+  const waypoints = !mapPick && snapshot && !estimateStale && snapshot.stops
+    ? snapshot.stops : [mapPick?.draft.origin ?? pins.origin,...stopFields.map(field => pins[field]),
+      mapPick?.draft.destination ?? pins.destination]
       .map(stop => stop?.point ? {...stop,point:[stop.point[1],stop.point[0]]} : null);
   return waypoints.flatMap((stop,index,list) =>
     stop ? [{...stop,label:index === 0 ? 'A' : index === list.length-1 ? 'B' : String(index)}] : []);
 }
 
 function mapLines() {
-  if (!snapshot || estimateStale) return [];
+  if (mapPick || !snapshot || estimateStale) return [];
   const others = snapshot.routes.filter((_,index) => index !== selected);
   return [...others.map(route => ({route,active:false})),{route:snapshot.routes[selected],active:true}];
 }
 
 function trafficLines() {
-  if (!snapshot || estimateStale || !snapshot.source.startsWith('Live')) return [];
+  if (mapPick || !snapshot || estimateStale || !snapshot.source.startsWith('Live')) return [];
   const route = snapshot.routes[selected];
   return (route.trafficSections || []).flatMap(segment => {
     const {startPointIndex:start,endPointIndex:end,magnitudeOfDelay:delay} = segment;
@@ -2760,7 +2802,7 @@ function renderMapRoutes() {
 }
 
 function fitMap() {
-  const points = snapshot && !estimateStale ? snapshot.routes[selected].path : mapStops().map(stop => stop.point);
+  const points = !mapPick && snapshot && !estimateStale ? snapshot.routes[selected].path : mapStops().map(stop => stop.point);
   if (!mapReady) {
     if (!$('map-fallback').hidden) updateFallbackMap(points);
     return;
@@ -2772,8 +2814,8 @@ function fitMap() {
   const mobile = matchMedia('(max-width: 760px)').matches;
   const padding = {
     top:50,
-    left:mobile ? 28 : Math.min(panel.width + 35,frame.width * .56),
-    right:mobile ? 40 : Math.min(result.width + 20,frame.width * .32),
+    left:mobile ? 28 : Math.min(panel.width + 82,frame.width * .56),
+    right:mobile ? 65 : Math.min(result.width + 20,frame.width * .32),
     bottom:mobile ? Math.min((result.height ? result.height + 76 : panel.height + 20),frame.height * .66) : 70
   };
   if (mapEngine === 'leaflet') {
@@ -2815,6 +2857,10 @@ function activateMap() {
   $('map-frame').classList.add('map-ready');
   $('map-credit').hidden = mapEngine !== 'leaflet';
   document.querySelector('.map-tools').hidden = false;
+  $('pick-on-map').disabled = locked;
+  $('map-pick-unavailable').hidden = true;
+  map.on('click',queueMapPin);
+  for (const event of ['dblclick','movestart','zoomstart']) map.on(event,cancelMapPinTap);
   $('map-legend').hidden = !snapshot || estimateStale || snapshot.routes.length < 2;
   resizeMap();
   renderMapRoutes();
@@ -2827,6 +2873,7 @@ function showEmbedMap() {
   $('map-fallback').hidden = false;
   $('map-loading').hidden = true;
   $('map').hidden = true;
+  $('map-pick-unavailable').hidden = false;
 }
 
 function loadRasterMap() {
@@ -2982,8 +3029,116 @@ async function loadMap() {
 
 document.addEventListener('fuelroute:themechange',updateMapTheme);
 
+const mapPickButtons = [...document.querySelectorAll('[data-pick-point]')];
+
+function selectMapPoint(field,message) {
+  cancelMapPinTap();
+  mapPick.field = field;
+  for (const button of mapPickButtons) button.setAttribute('aria-pressed',String(button.dataset.pickPoint === field));
+  $('map-pick-status').textContent = message || (field === 'origin' ? 'Tap the map to place A.' : 'Tap the map to place B.');
+}
+
+function mapKeyboardTarget() {
+  return mapEngine === 'vector' ? map.getCanvas() : map.getContainer();
+}
+
+function startMapPick() {
+  if (mapPick || !mapReady || locked) return;
+  for (const field of fields) {
+    const state = searchState[field];
+    clearTimeout(state.timer);
+    state.controller?.abort();
+    closeSuggestions(field);
+  }
+  mapPick = {draft:{}};
+  const field = $('origin').value.trim() && !$('destination').value.trim() ? 'destination' : 'origin';
+  selectMapPoint(field);
+  $('apply-map-pins').disabled = true;
+  $('planner').classList.add('is-picking');
+  $('map-picker').hidden = false;
+  $('toggle-panel').hidden = true;
+  collapsePanel(true);
+  mapKeyboardTarget().setAttribute('aria-describedby','map-pick-keyboard');
+  mapPickButtons.find(button => button.dataset.pickPoint === field).focus({preventScroll:true});
+  renderPriceRating();
+  renderMapRoutes();
+}
+
+function finishMapPick(apply) {
+  if (!mapPick) return;
+  cancelMapPinTap();
+  const {draft} = mapPick;
+  mapPick = null;
+  if (apply) {
+    markStale();
+    for (const [field,place] of Object.entries(draft)) setPin(field,place);
+    setStatus('');
+  }
+  mapKeyboardTarget().removeAttribute('aria-describedby');
+  $('planner').classList.remove('is-picking');
+  $('map-picker').hidden = true;
+  $('toggle-panel').hidden = false;
+  collapsePanel(false);
+  $('pick-on-map').focus({preventScroll:true});
+  renderPriceRating();
+  renderMapRoutes();
+}
+
+function placeMapPin({lat,lng}) {
+  const longitude = ((lng + 180) % 360 + 360) % 360 - 180;
+  if (!validPoint([lat,longitude])) {
+    $('map-pick-status').textContent = 'Choose a point in the Philippines.';
+    return;
+  }
+  const {field,draft} = mapPick;
+  draft[field] = {
+    name:field === 'origin' ? 'Pinned start' : 'Pinned destination',
+    detail:lat.toFixed(5) + ', ' + longitude.toFixed(5),
+    point:[longitude,lat]
+  };
+  const other = field === 'origin' ? 'destination' : 'origin';
+  if (!draft[other] && !$(other).value.trim()) {
+    selectMapPoint(other,field === 'origin' ? 'A placed. Tap the map to place B.' : 'B placed. Tap the map to place A.');
+  } else {
+    $('map-pick-status').textContent = 'Pins ready. Select A or B to move a pin.';
+  }
+  $('apply-map-pins').disabled = false;
+  renderMapRoutes();
+}
+
+function cancelMapPinTap() {
+  clearTimeout(mapPickTap);
+}
+
+function queueMapPin(event) {
+  if (!mapPick || event.originalEvent?.target?.closest?.('.spot,.fuel-pin,.maplibregl-ctrl,.leaflet-control')) return;
+  cancelMapPinTap();
+  // Give a double click or double tap time to start zooming.
+  if (event.originalEvent?.detail > 1) return;
+  mapPickTap = setTimeout(() => placeMapPin(event.lngLat ?? event.latlng),320);
+}
+
+$('pick-on-map').addEventListener('click',startMapPick);
+$('cancel-map-pick').addEventListener('click',() => finishMapPick(false));
+$('apply-map-pins').addEventListener('click',() => finishMapPick(true));
+for (const button of mapPickButtons) button.addEventListener('click',() => selectMapPoint(button.dataset.pickPoint));
+$('map').addEventListener('keydown',event => {
+  if (!mapPick || event.key !== 'Enter' || event.target !== mapKeyboardTarget()) return;
+  event.preventDefault();
+  cancelMapPinTap();
+  const mapElement = $('map');
+  const center = [mapElement.clientWidth / 2,mapElement.clientHeight / 2];
+  placeMapPin(mapEngine === 'vector' ? map.unproject(center) : map.containerPointToLatLng(center));
+});
+document.addEventListener('keydown',event => {
+  if (mapPick && event.key === 'Escape' && !document.querySelector('dialog[open]')) finishMapPick(false);
+});
+new ResizeObserver(([{target}]) => {
+  $('planner').style.setProperty('--planner-card-height',target.offsetHeight + 'px');
+}).observe($('trip-panel'));
+
 matchMedia('(max-width: 760px)').addEventListener('change',event => {
-  if (event.matches && !$('results').hidden && !estimateStale) collapsePanel(true);
+  if (!mapPick && event.matches && !$('results').hidden && !estimateStale) collapsePanel(true);
   requestAnimationFrame(() => { resizeMap(); fitMap(); });
 });
 
@@ -2994,7 +3149,7 @@ function collapsePanel(collapse) {
   $('toggle-panel').setAttribute('aria-expanded',String(!collapse));
   $('toggle-panel').setAttribute('aria-label',collapse ? 'Show planner' : 'Hide planner');
   $('toggle-panel').replaceChildren(uiIcon(collapse ? 'plus' : 'minus'));
-  if (!$('results').hidden || mapStops().length) fitMap();
+  if (!mapPick && (!$('results').hidden || mapStops().length)) fitMap();
 }
 
 $('toggle-panel').addEventListener('click',() => collapsePanel(!$('trip-form').hidden));
@@ -3053,7 +3208,7 @@ function dismissPriceRating() {
 function renderPriceRating() {
   const rating = snapshot?.rating;
   const prompt = $('price-rating');
-  const visible = Boolean(feedbackFeatures.priceFeedback && rating?.ready && !rating.skipped && !estimateStale);
+  const visible = Boolean(!mapPick && feedbackFeatures.priceFeedback && rating?.ready && !rating.skipped && !estimateStale);
   const wasVisible = !prompt.hidden;
   if (wasVisible !== visible) {
     $('price-rating-announcement').textContent = visible ? 'Optional fuel cost feedback is available.' : '';
@@ -3230,7 +3385,7 @@ function initFeedback() {
 
 
 initVehicleAndPrice();
-initPlannerControls();
+const closePlannerHelp = initPlannerControls();
 initPlaceInteraction();
 initFeedback();
 document.addEventListener('DOMContentLoaded',loadMap);

@@ -8,12 +8,23 @@ const routeFixture = {
   summary: { lengthInMeters: 8100, travelTimeInSeconds: 1800 },
   legs: [{ points: routePoints.map(([latitude,longitude]) => ({ latitude, longitude })) }]
 };
+const mapTile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jPrsAAAAASUVORK5CYII=', 'base64');
 
 async function openPlanner(page, options = {}) {
-  await page.clock.setFixedTime(new Date(options.now ?? '2026-11-29T04:00:00Z'));
+  // Leaflet uses Date.now() to distinguish a double tap from two separate taps.
+  if (!options.interactiveMap) await page.clock.setFixedTime(new Date(options.now ?? '2026-11-29T04:00:00Z'));
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'http://127.0.0.1:8767') return route.continue();
+    if (options.interactiveMap && url.pathname.endsWith('/dist/leaflet.js')) {
+      return route.fulfill({path:require.resolve('leaflet/dist/leaflet.js')});
+    }
+    if (options.interactiveMap && url.pathname.endsWith('/dist/leaflet.css')) {
+      return route.fulfill({path:require.resolve('leaflet/dist/leaflet.css')});
+    }
+    if (options.interactiveMap && url.hostname === 'tile.openstreetmap.org') {
+      return route.fulfill({contentType:'image/png',body:mapTile});
+    }
     if (url.pathname.endsWith('/fuel-prices.json')) {
       const report = options.getReport ? options.getReport() : oldReport;
       return report ? route.fulfill({ json: report }) : route.fulfill({ status: 503 });
@@ -29,6 +40,7 @@ async function openPlanner(page, options = {}) {
       return route.fulfill({ json: { routes: [routeFixture] } });
     }
     if (url.hostname === 'routing.openstreetmap.de') {
+      if (options.noRoute) return route.fulfill({status:400,json:{code:'NoSegment'}});
       if (options.baselineFailure) return route.fulfill({ status: 503 });
       return route.fulfill({ json: { routes: [{
         geometry:{ coordinates:routePoints.map(([lat,lon])=>[lon,lat]) }, distance:8100, duration:1200, legs:[]
@@ -53,6 +65,101 @@ async function importTrip(page) {
   await expect(page.locator('#origin')).toHaveValue('14.48748,121.04306');
   await expect(page.locator('#destination')).toHaveValue('14.54909,121.02788');
 }
+
+async function tapMap(page, x, y, hasTouch) {
+  const {x:left,y:top} = await page.locator('#map').boundingBox();
+  const point = await page.evaluate(([x,y]) => {
+    const {lat,lng} = map.containerPointToLatLng([x,y]);
+    return [lat,lng];
+  },[x,y]);
+  if (hasTouch) await page.touchscreen.tap(left + x,top + y);
+  else await page.mouse.click(left + x,top + y);
+  return point;
+}
+
+test('places and edits exact map pins, with map controls beside the planner', async ({page,hasTouch}) => {
+  let sent;
+  await openPlanner(page,{interactiveMap:true,routeResponse:route => {
+    sent = route.request().postDataJSON().points;
+    return route.fulfill({json:{routes:[routeFixture]}});
+  }});
+  const picker = page.getByRole('group',{name:'Pick trip points'});
+  const tools = page.getByRole('group',{name:'Map controls'});
+  const panel = page.getByRole('complementary',{name:'Plan your drive'});
+  const mobile = page.viewportSize().width <= 760;
+  const verifyControls = async () => {
+    await expect.poll(async () => {
+      const [card,controls] = await Promise.all([panel.boundingBox(),tools.boundingBox()]);
+      if (!card || !controls) return false;
+      if (mobile) return Math.abs(card.y - (controls.y + controls.height) - 8) < 2 &&
+        Math.abs(card.x + card.width - (controls.x + controls.width)) < 2;
+      return Math.abs(controls.x - (card.x + card.width) - 8) < 2 && Math.abs(controls.y - card.y) < 2;
+    }).toBe(true);
+  };
+  await verifyControls();
+  await page.getByRole('button',{name:'Pick on map'}).click();
+  await expect(picker.getByRole('status')).toHaveText('Tap the map to place A.');
+  await verifyControls();
+  const {width} = await page.locator('#map').boundingBox();
+  await tapMap(page,Math.round(width * .55),125,hasTouch);
+  await expect(picker.getByRole('status')).toHaveText('A placed. Tap the map to place B.');
+  const b = await tapMap(page,Math.round(width * .68),175,hasTouch);
+  await expect(picker.getByRole('status')).toContainText('Pins ready.');
+  await picker.getByRole('button',{name:'A · Start'}).click();
+  const a = await tapMap(page,Math.round(width * .59),100,hasTouch);
+  await expect(picker.getByRole('status')).toContainText('Pins ready.');
+  await picker.getByRole('button',{name:'Use pins'}).click();
+  await expect(page.getByRole('combobox',{name:'Origin',exact:true})).toHaveValue('Pinned start');
+  await expect(page.getByRole('combobox',{name:'Destination',exact:true})).toHaveValue('Pinned destination');
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{name:'Calculate routes'}).click();
+  await expect(page.getByRole('heading',{name:'Trip estimate'})).toBeVisible();
+  for (const [i,point] of [a,b].entries()) {
+    expect(sent[i][0]).toBeCloseTo(point[0],10);
+    expect(sent[i][1]).toBeCloseTo(point[1],10);
+  }
+  if (!mobile) await page.getByRole('button',{name:'Hide planner'}).click();
+  await verifyControls();
+});
+
+test('supports typed and pinned points, cancellation, and a no-road message', async ({page,hasTouch}) => {
+  await openPlanner(page,{interactiveMap:true,noRoute:true,routeResponse:route => route.fulfill({status:503,json:{}})});
+  const origin = page.getByRole('combobox',{name:'Origin',exact:true});
+  const destination = page.getByRole('combobox',{name:'Destination',exact:true});
+  const start = page.getByRole('button',{name:'Pick on map'});
+  const picker = page.getByRole('group',{name:'Pick trip points'});
+  const apply = picker.getByRole('button',{name:'Use pins'});
+  await origin.fill('SM City Bicutan');
+  await start.click();
+  await expect(picker.getByRole('button',{name:'B · Destination'})).toHaveAttribute('aria-pressed','true');
+  const {x,y,width} = await page.locator('#map').boundingBox();
+  await page.mouse.dblclick(x + width * .6,y + 95);
+  // A zoom must outlast the single-tap delay without selecting a point.
+  await page.waitForTimeout(400);
+  await expect(apply).toBeDisabled();
+  await page.mouse.move(x + width * .6,y + 110);
+  await page.mouse.down();
+  await page.mouse.move(x + width * .65,y + 155,{steps:5});
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  await expect(apply).toBeDisabled();
+  await tapMap(page,Math.round(width * .68),105,hasTouch);
+  await expect(apply).toBeEnabled();
+  await picker.getByRole('button',{name:'Cancel'}).click();
+  await expect(origin).toHaveValue('SM City Bicutan');
+  await expect(destination).toHaveValue('');
+
+  await start.click();
+  await page.locator('#map').focus();
+  await page.keyboard.press('Enter');
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(origin).toHaveValue('SM City Bicutan');
+  await expect(destination).toHaveValue('Pinned destination');
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{name:'Calculate routes'}).click();
+  await expect(page.locator('#status')).toContainText('Try moving A or B closer to a road.');
+});
 
 test('expired prices require a choice, and refresh preserves manual entry', async ({ page }) => {
   await openPlanner(page);
