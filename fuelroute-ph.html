@@ -543,7 +543,7 @@
     select, input:not([type="checkbox"]) { border:0; }
     select:focus-visible, input:not([type="checkbox"]):focus-visible { background-color:var(--active); }
     .field-letter { color:var(--blue); }
-    label[for="destination"] .field-letter { color:var(--warm); background:var(--warm-fill); }
+    .field-letter[for="destination"] { color:var(--warm); background:var(--warm-fill); }
     .summary > div:first-child { background:var(--warm-fill); color:var(--warm); }
     .summary > div:first-child dt { color:var(--warm); }
     .route-button[aria-pressed="true"] { box-shadow:none; color:var(--blue); border-radius:8px; }
@@ -599,25 +599,23 @@
     }
     input:not([type="checkbox"]), select { font-size:.9rem; line-height:1.5rem; }
     .ui-icon { width:16px; height:16px; flex:none; vertical-align:middle; color:var(--blue); }
-    .icon-text, .field-heading { display:flex; align-items:center; gap:6px; }
-    .field-heading { min-height:26px; font-size:.84rem; font-weight:650; }
-    .field-heading label { font-size:inherit; font-weight:inherit; margin:0; }
-    .field-heading h2 { margin:0; }
-    .icon-text .control-text { transform:none; }
-    .mode .icon-text { justify-content:center; }
-    .icon-button, .help-button { display:inline-grid; flex:none; place-items:center; border:0; cursor:pointer; }
-    .icon-button { width:44px; height:44px; padding:0; border-radius:10px; background:var(--wash); color:var(--ink); }
-    .icon-button:hover, .icon-button:focus-visible, .icon-button[aria-expanded="true"] { background:var(--active); }
+    .icon-button, .info-icon, .symbol-toggle { display:inline-grid; flex:none; place-items:center; border:0; cursor:pointer; }
+    .icon-button, .info-icon, .symbol-toggle { width:44px; height:44px; margin:0; padding:0; border-radius:10px; background:var(--wash); color:var(--ink); }
+    :is(.icon-button,.info-icon,.symbol-toggle):is(:hover,:focus-visible,:focus-within,[aria-expanded="true"]), .symbol-toggle:has(input:checked) { background:var(--active); }
     .form .icon-button.primary { width:44px; margin:0; background:var(--accent); color:var(--on-accent); }
     .form .icon-button.primary:is(:hover,:focus-visible) { background:var(--accent-hover); }
     .icon-button:disabled { opacity:.55; cursor:not-allowed; }
-    .icon-button .ui-icon { width:18px; height:18px; color:currentColor; }
-    .help-button { width:28px; height:28px; padding:0; border-radius:8px; background:transparent; color:var(--quiet); font-size:.76rem; }
-    .help-button > span { display:grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--wash); font-weight:700; }
-    .help-button:is(:hover,:focus-visible,[aria-expanded="true"]) > span { color:var(--blue); background:var(--active); }
-    .field-help { position:fixed; z-index:900; width:max-content; max-width:min(250px,calc(100vw - 24px)); padding:9px 11px; border-radius:10px; color:var(--ink); background:var(--surface); box-shadow:var(--shadow); font-size:.82rem; pointer-events:none; }
+    :is(.icon-button,.info-icon,.symbol-toggle) .ui-icon { width:18px; height:18px; color:currentColor; }
+    .info-icon, .symbol-toggle { color:var(--blue); }
+    .icon-field { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px; }
+    .symbol-toggle { position:relative; }
+    .symbol-toggle:has(input:checked)::after { content:""; position:absolute; top:6px; right:7px; width:5px; height:5px; border-radius:50%; background:currentColor; }
+    #planner .mode button { display:grid; place-items:center; }
+    #planner .mode .ui-icon { color:currentColor; }
+    #calculate .ui-icon { width:22px; height:22px; color:currentColor; }
+    .field-help { position:fixed; z-index:900; width:max-content; max-width:min(250px,calc(100vw - 24px)); padding:9px 11px; border-radius:10px; color:var(--ink); background:var(--surface); box-shadow:var(--shadow); font-size:.82rem; }
     .input-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; }
-    .input-action.price-row { grid-template-columns:auto minmax(0,1fr); }
+    .input-action.price-row { grid-template-columns:auto auto minmax(0,1fr); }
     .input-action > input, .price-row input { min-width:0; }
     .price-row .icon-button[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
     #price-lookup-panel { padding:8px; border:0; }
@@ -626,45 +624,36 @@
     #price-lookup-panel .group { gap:4px; }
     #price-lookup-panel :is(.small,label) { margin:0; }
     #price-lookup-panel .split { gap:6px; }
-    #price-lookup-panel select { margin-top:3px; }
+    #price-lookup-panel .icon-field { gap:3px; }
+    #price-lookup-panel :is(.info-icon,#refresh-prices,#use-doe-price) { width:34px; }
     #doe-status:empty, #price-update:empty, #price-rating-status:empty { display:none; }
-    .vehicle-head > #vehicle { margin-top:2px; text-align:left; }
+    .vehicle-head #vehicle { margin:0; text-align:left; }
     #vehicle-source:empty { display:none; }
-    .section-disclosure { margin:0; }
-    .section-disclosure > summary { justify-content:flex-start; gap:7px; }
-    .section-disclosure > summary::after { margin-left:auto; }
-    .field-heading > .text-btn { padding-inline:0; }
-    .field-heading > .text-btn[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
-    .compact-checks { display:flex; flex-wrap:wrap; column-gap:14px; }
-    .compact-checks .check { gap:5px; }
-    #results .summary dt { display:flex; gap:4px; align-items:center; }
-    #results .summary dt .ui-icon { width:13px; height:13px; color:currentColor; }
+    .section-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    #results .summary > div { display:flex; align-items:center; gap:6px; }
+    #results .summary dt { transform:none; }
+    .metric-icon { width:28px; height:28px; background:transparent; color:inherit; }
+    .metric-icon .ui-icon { width:15px; height:15px; }
+    #results .summary dd { margin:0; }
     .result-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:3px 0; }
     .result-meta .small { margin:0; transform:none; font-size:.76rem; }
     #result-source { padding:2px 6px; border-radius:6px; background:var(--wash); }
     .route-columns, #planner .route-button { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.62fr) minmax(0,1fr); gap:5px; align-items:center; padding-inline:7px; }
     .route-columns { color:var(--quiet); font-size:.7rem; margin-bottom:4px; }
-    .route-columns .ui-icon { width:13px; height:13px; color:currentColor; }
-    .route-columns > span:not(:first-child), .route-button > span:not(:first-child) { justify-self:end; }
-    .route-columns .icon-text { gap:3px; }
+    .route-columns > :not(:first-child), .route-button > :not(:first-child) { justify-self:end; }
     #planner #route-choices { display:grid; gap:4px; }
     #planner .route-button { min-height:44px; border:0; border-radius:8px; background:var(--wash); }
     #planner .route-button[aria-pressed="true"] { background:var(--active); }
-    #planner .route-button .route-name { min-width:0; }
-    #planner .route-button .route-tags { display:flex; flex-wrap:wrap; gap:1px 4px; margin-top:2px; color:var(--quiet); font-size:.67rem; line-height:1.15; }
-    .route-tags .ui-icon { width:11px; height:11px; }
+    #planner .route-button .route-name { display:flex; align-items:center; gap:4px; min-width:0; }
+    .route-tags { display:flex; flex-wrap:wrap; gap:2px; color:inherit; }
+    .route-tags .ui-icon { width:13px; height:13px; color:inherit; }
     #results .lower-actions { margin-block:8px; }
     #results .estimate-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; padding:0; list-style:none; }
     #results .estimate-facts li { font-size:.76rem; color:var(--quiet); }
-    #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button { width:38px; background:var(--surface); }
+    #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button, #price-rating-direction .icon-button { background:var(--surface); }
     #price-rating-votes .icon-button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); }
     .price-rating-line { gap:2px 6px; }
-    .price-rating-line strong { font-size:.84rem; }
-    #price-rating-disclosure { font-size:.73rem; transform:none; }
-    @media (pointer:coarse) {
-      .help-button { min-height:38px; min-width:36px; }
-      #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button { width:44px; }
-    }
+    #price-rating-direction { margin-top:5px; }
     @supports (-webkit-touch-callout:none) {
       @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
     }
@@ -675,6 +664,7 @@
     <defs>
       <symbol id="ui-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
       <symbol id="ui-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="ui-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="ui-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></symbol>
       <symbol id="ui-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
       <symbol id="ui-car" viewBox="0 0 24 24"><path d="m5 10 2-5h10l2 5M5 17v3m14-3v3M3 11l2-1h14l2 1v6H3Zm3 3h2m8 0h2"/></symbol>
@@ -693,6 +683,13 @@
       <symbol id="ui-down" viewBox="0 0 24 24"><path d="m7 14 4 7c2 0 3-1 3-3v-3h5a2 2 0 0 0 2-2.4l-1.8-7A2 2 0 0 0 17 4H7ZM3 4h4v10H3z"/></symbol>
       <symbol id="ui-higher" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
       <symbol id="ui-lower" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+      <symbol id="ui-options" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="ui-weight" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M7 9h10l3 11H4z"/></symbol>
+      <symbol id="ui-calculate" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8m-8 5h1m6 0h1m-8 4h1m6 0h1"/></symbol>
+      <symbol id="ui-privacy" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.4 3.2 7.4 7.5 10 4.3-2.6 7.5-5.6 7.5-10V6z"/><path d="M12 8v4m0 3h.01"/></symbol>
+      <symbol id="ui-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></symbol>
+      <symbol id="ui-drop" viewBox="0 0 24 24"><path d="M12 3c2.5 3.3 6 7.5 6 11a6 6 0 1 1-12 0c0-3.5 3.5-7.7 6-11Z"/></symbol>
+      <symbol id="ui-check" viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></symbol>
     </defs>
   </svg>
   <div class="field-help" id="field-help" role="tooltip" hidden></div>
@@ -717,111 +714,104 @@
         <aside id="trip-panel" aria-labelledby="planner-title">
           <div class="panel-head">
             <h1 id="planner-title" tabindex="-1">Plan your drive</h1>
-            <button type="button" class="text-btn" id="toggle-panel" aria-controls="trip-form" aria-expanded="true">Hide planner</button>
+            <button type="button" class="icon-button" id="toggle-panel" aria-label="Hide planner" aria-controls="trip-form" aria-expanded="true" data-tip data-icon="minus"></button>
           </div>
           <form id="trip-form" class="form">
           <div class="mode" aria-label="Where to get the trip stops">
-            <button type="button" class="icon-text" data-mode="link" aria-pressed="false"><span data-icon="link"></span>Maps link</button>
-            <button type="button" class="icon-text" data-mode="manual" aria-pressed="true"><span data-icon="pin"></span>Enter places</button>
+            <button type="button" data-mode="link" aria-label="Maps link" aria-pressed="false" data-icon="link" data-tip="Google Maps link"></button>
+            <button type="button" data-mode="manual" aria-label="Enter places" aria-pressed="true" data-icon="pin" data-tip></button>
           </div>
           <div id="from-link" class="group" hidden>
-            <div class="field-heading">
-              <label for="maps-link">Google Maps link</label>
-              <button class="help-button" type="button" aria-label="Help with Google Maps links" aria-expanded="false" data-help="In Google Maps, tap Share and copy the link to your place or directions. Paste it here, then tap the arrow."><span aria-hidden="true">?</span></button>
-            </div>
             <div class="input-action">
-              <input id="maps-link" type="url" inputmode="url" maxlength="8192" placeholder="Paste link" autocomplete="off" disabled>
-              <button type="button" class="icon-button primary" id="import-link" aria-label="Use Maps link" title="Use Maps link" data-icon="arrow"></button>
+              <div class="icon-field">
+                <button class="info-icon" type="button" aria-label="Help with Google Maps links" data-icon="link" data-tip="In Google Maps, tap Share and copy the link. Paste it here, then tap the arrow." data-tip-click></button>
+                <input id="maps-link" aria-label="Google Maps link" type="url" inputmode="url" maxlength="8192" placeholder="Paste link" autocomplete="off" disabled>
+              </div>
+              <button type="button" class="icon-button primary" id="import-link" aria-label="Use Maps link" data-tip data-icon="arrow"></button>
             </div>
             <p class="small" id="link-status" role="status" hidden></p>
             <a id="short-link" class="small" target="_blank" rel="noopener noreferrer" hidden>Open the short link in Maps</a>
             <div id="pin-slot" class="pin-slot" hidden>
-              <button type="button" class="btn" data-pin-slot="origin">Use as origin</button>
-              <button type="button" class="btn" data-pin-slot="destination">Use as destination</button>
+              <button type="button" class="icon-button" data-pin-slot="origin" aria-label="Use as origin" data-tip>A</button>
+              <button type="button" class="icon-button" data-pin-slot="destination" aria-label="Use as destination" data-tip>B</button>
             </div>
           </div>
           <div id="from-manual" class="group">
             <div class="search-wrapper">
-              <label for="origin"><span class="field-letter" aria-hidden="true">A</span>Origin</label>
-              <input id="origin" type="text" maxlength="160" placeholder="Starting point" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options">
+              <div class="icon-field">
+                <label for="origin" class="field-letter" data-tip="Starting point">A<span class="sr-only"> Origin</span></label>
+                <input id="origin" aria-label="Origin" type="text" maxlength="160" placeholder="Starting point" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options">
+              </div>
               <ul id="origin-options" class="suggestions" role="listbox" aria-label="Origin suggestions" hidden></ul>
               <p class="small search-note" id="origin-note" role="status" hidden></p>
             </div>
             <div class="search-wrapper">
-              <label for="destination"><span class="field-letter" aria-hidden="true">B</span>Destination</label>
-              <input id="destination" type="text" maxlength="160" placeholder="Where you’re going" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options">
+              <div class="icon-field">
+                <label for="destination" class="field-letter" data-tip="Destination">B<span class="sr-only"> Destination</span></label>
+                <input id="destination" aria-label="Destination" type="text" maxlength="160" placeholder="Destination" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options">
+              </div>
               <ul id="destination-options" class="suggestions" role="listbox" aria-label="Destination suggestions" hidden></ul>
               <p class="small search-note" id="destination-note" role="status" hidden></p>
             </div>
             <div id="imported-stops" class="group" hidden></div>
           </div>
           <div class="vehicle-head">
-            <div class="field-heading">
-              <span data-icon="car"></span><label for="vehicle">Vehicle</label>
-              <button class="help-button" type="button" aria-label="Help with vehicle" aria-expanded="false" data-help="Pick the car you’ll drive. If it’s not listed, add your car and enter its average km per liter."><span aria-hidden="true">?</span></button>
+            <div class="icon-field">
+              <button class="info-icon" type="button" aria-label="Vehicle help" data-icon="car" data-tip="Choose your car. If it’s missing, add it with its average km per liter." data-tip-click></button>
+              <button type="button" id="vehicle" class="btn" aria-haspopup="dialog" data-tip="Choose a vehicle">2016 Toyota Innova Diesel</button>
             </div>
-            <button type="button" id="vehicle" class="btn" aria-haspopup="dialog">2016 Toyota Innova Diesel</button>
             <small class="small" id="vehicle-source"></small>
           </div>
           <div class="pump-price">
-            <div class="field-heading">
-              <span data-icon="fuel"></span><label for="price">Gas price</label>
-              <button class="help-button" type="button" aria-label="Help with gas price" aria-expanded="false" data-help="Enter your station’s price per liter for gasoline or diesel. Tap plus to check Department of Energy prices for your area."><span aria-hidden="true">?</span></button>
-            </div>
             <div class="input-action price-row">
-              <button class="icon-button" id="toggle-price-lookup" type="button" aria-label="Look up gas prices" aria-expanded="false" aria-controls="price-lookup-panel" title="Look up gas prices" data-icon="plus"></button>
-              <span class="price-field"><input id="price" aria-label="Gas price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span>
+              <button class="icon-button" id="toggle-price-lookup" type="button" aria-label="Look up gas prices" aria-expanded="false" aria-controls="price-lookup-panel" data-tip data-icon="plus"></button>
+              <button class="info-icon" type="button" aria-label="Gas price help" data-icon="fuel" data-tip="Gas price per liter. Tap plus to look up local gas and diesel prices." data-tip-click></button>
+              <span class="price-field"><input id="price" aria-label="Gas price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="0.00"><span aria-hidden="true">₱/L</span></span>
             </div>
             <p class="small inline-note" id="pump-price-note" role="status"></p>
             <div class="pricing" id="price-lookup-panel" hidden>
               <div class="group">
                 <div class="split">
-                  <label>Area<select id="fuel-area"><option value="">Select area</option></select></label>
-                  <label>Fuel<select id="fuel-grade"></select></label>
+                  <div class="icon-field"><button class="info-icon" type="button" aria-label="Fuel price area help" data-icon="pin" data-tip="Choose your refueling area" data-tip-click></button><select id="fuel-area" aria-label="Refueling area"><option value="">Area</option></select></div>
+                  <div class="icon-field"><button class="info-icon" type="button" aria-label="Fuel type help" data-icon="drop" data-tip="Choose your fuel type" data-tip-click></button><select id="fuel-grade" aria-label="Fuel type"></select></div>
                 </div>
                 <p class="small" id="doe-status" role="status"></p>
                 <div class="price-lookup-footer">
                   <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
-                  <button type="button" class="btn" id="use-doe-price" hidden>Use price</button>
-                  <button class="icon-button" type="button" id="refresh-prices" aria-label="Refresh prices" title="Refresh prices" data-icon="refresh"></button>
+                  <button type="button" class="icon-button" id="use-doe-price" aria-label="Use price" data-tip data-icon="check" hidden></button>
+                  <button class="icon-button" type="button" id="refresh-prices" aria-label="Refresh prices" data-tip data-icon="refresh"></button>
                 </div>
                 <p class="small" id="price-update" role="status"></p>
               </div>
             </div>
           </div>
           <hr class="fields-divider">
-          <div class="field-heading">
-            <span data-icon="people"></span><button class="text-btn" id="toggle-trip-settings" type="button" aria-expanded="false" aria-controls="trip-settings" title="Trip options">Trip options <span aria-hidden="true" data-icon="plus"></span></button>
-            <button class="help-button" type="button" aria-label="Help with trip options" aria-expanded="false" data-help="Count everyone in the car, including the driver. Add luggage and choose whether you’ll use A/C or avoid tolls."><span aria-hidden="true">?</span></button>
-          </div>
+          <button class="icon-button" id="toggle-trip-settings" type="button" aria-label="Trip options" aria-expanded="false" aria-controls="trip-settings" data-icon="options" data-tip="Trip options · people, bags, A/C and tolls"></button>
           <div class="trip-settings" id="trip-settings" hidden>
             <div class="group">
               <div class="split">
-                <label><span class="icon-text"><span data-icon="people"></span>People</span><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
-                <label><span class="icon-text"><span data-icon="bag"></span>Bags</span><select id="luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></label>
+                <div class="icon-field"><button class="info-icon" type="button" aria-label="People help" data-icon="people" data-tip="People, including the driver" data-tip-click></button><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+                <div class="icon-field"><button class="info-icon" type="button" aria-label="Bags help" data-icon="bag" data-tip="Bags and luggage" data-tip-click></button><select id="luggage" aria-label="Luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></div>
               </div>
-              <div class="compact-checks">
-                <label class="check"><input type="checkbox" id="ac" checked><span data-icon="ac"></span>A/C</label>
-                <label class="check"><input type="checkbox" id="avoid"><span data-icon="toll"></span>Avoid tolls</label>
+              <div class="section-tools">
+                <label class="symbol-toggle" data-tip="Air conditioning"><input class="sr-only" type="checkbox" id="ac" aria-label="A/C" checked><span data-icon="ac"></span></label>
+                <label class="symbol-toggle" data-tip="Avoid tolls"><input class="sr-only" type="checkbox" id="avoid" aria-label="Avoid tolls"><span data-icon="toll"></span></label>
+                <button class="icon-button" type="button" id="toggle-load" aria-label="Optional total weight" aria-expanded="false" aria-controls="load-entry" data-icon="weight" data-tip="Optional total weight of people and bags"></button>
               </div>
-              <details class="section-disclosure">
-                <summary>Total weight (optional)</summary>
-                <div class="advanced-fields">
-                  <label>People + bags (kg)<input type="number" id="load" min="0" max="3000" inputmode="decimal" placeholder="Leave blank to use counts"></label>
-                </div>
-              </details>
+              <div class="icon-field" id="load-entry" hidden>
+                <span aria-hidden="true">kg</span><input type="number" id="load" aria-label="People and bags in kilograms" min="0" max="3000" inputmode="decimal" placeholder="Optional">
+              </div>
             </div>
           </div>
           <div class="group">
-            <div class="field-heading">
-              <span data-icon="clock"></span><label for="departure-mode">Departure</label>
-              <button class="help-button" type="button" aria-label="Help with departure" aria-expanded="false" data-help="Use Leave now for current traffic, or pick a later time for a traffic forecast when available. Times are in the Philippines."><span aria-hidden="true">?</span></button>
+            <div class="icon-field">
+              <button class="info-icon" type="button" aria-label="Departure help" data-icon="clock" data-tip="Choose when to leave. Times are in the Philippines." data-tip-click></button>
+              <select id="departure-mode" aria-label="Departure"><option value="now">Leave now</option><option value="later">Leave later</option></select>
             </div>
-            <select id="departure-mode"><option value="now">Leave now</option><option value="later">Leave later</option></select>
-            <label id="time-field" hidden>Date and time (PH)<input id="departure" type="datetime-local"></label>
+            <label id="time-field" hidden><span class="sr-only">Date and time in the Philippines</span><input id="departure" type="datetime-local"></label>
           </div>
           <div class="panel-actions">
-            <button class="btn primary" id="calculate" type="submit">Calculate routes</button>
+            <button class="btn primary" id="calculate" type="submit" aria-label="Calculate routes" data-icon="calculate" data-tip></button>
             <p id="status" class="form-status" role="status"></p>
           </div>
           </form>
@@ -849,15 +839,12 @@
             <p class="map-foot small" id="map-foot" aria-live="polite"></p>
           </section>
           <section id="results" aria-labelledby="result-title" hidden>
-            <div class="field-heading">
-              <h2 id="result-title" tabindex="-1">Trip estimate</h2>
-              <button class="help-button" type="button" aria-label="Help with trip estimate" aria-expanded="false" data-help="Fuel cost is based on the selected route, vehicle and gas price. Add tolls below if you know the amount."><span aria-hidden="true">?</span></button>
-            </div>
+            <h2 id="result-title" tabindex="-1">Trip estimate</h2>
             <dl id="metrics" class="summary" aria-label="Selected route figures">
-              <div><dt><span data-icon="cost"></span>Fuel cost</dt><dd id="fuel-cost"></dd></div>
-              <div><dt><span data-icon="fuel"></span>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
-              <div><dt><span data-icon="clock"></span>Drive time</dt><dd><span id="drive-time"></span></dd></div>
-              <div><dt><span data-icon="route"></span>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
+              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Estimated fuel cost" data-icon="cost" data-tip data-tip-click></button></dt><dd id="fuel-cost"></dd></div>
+              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Fuel needed" data-icon="fuel" data-tip data-tip-click></button></dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
+              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Drive time" data-icon="clock" data-tip data-tip-click></button></dt><dd><span id="drive-time"></span></dd></div>
+              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Distance" data-icon="route" data-tip data-tip-click></button></dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
             <div class="result-meta">
               <p class="small" id="estimate-price"></p>
@@ -866,52 +853,53 @@
             <p class="small" id="estimate-caveats" hidden></p>
             <p class="small" id="feedback-confirmation" role="status" hidden></p>
             <section class="price-rating" id="price-rating" aria-labelledby="price-rating-title" hidden>
+              <strong class="sr-only" id="price-rating-title">Fuel cost look right?</strong>
               <div class="price-rating-line">
-                <strong id="price-rating-title">Fuel cost look right?</strong>
                 <div class="price-rating-actions" id="price-rating-votes">
-                  <button class="icon-button" type="button" id="price-rating-up" aria-label="Yes, fuel cost looks right" title="Looks right" data-icon="up"></button>
-                  <button class="icon-button" type="button" id="price-rating-down" aria-label="No, fuel cost looks off" title="Looks off" aria-expanded="false" aria-controls="price-rating-direction" data-icon="down"></button>
-                  <button class="icon-button" type="button" id="price-rating-skip" aria-label="Skip rating" title="Skip rating" data-icon="close"></button>
+                  <button class="icon-button" type="button" id="price-rating-up" aria-label="Yes, fuel cost looks right" data-tip="Fuel cost looks right" data-icon="up"></button>
+                  <button class="icon-button" type="button" id="price-rating-down" aria-label="No, fuel cost looks off" data-tip="Fuel cost looks off" aria-expanded="false" aria-controls="price-rating-direction" data-icon="down"></button>
+                  <button class="icon-button" type="button" id="price-rating-skip" aria-label="Skip rating" data-tip data-icon="close"></button>
                 </div>
+                <a class="info-icon" id="price-rating-disclosure" href="fuelroute-privacy.html#price-feedback" target="_blank" rel="noopener" aria-label="Vote privacy. Sharing a vote sends your vehicle type, gas price and estimate." data-tip="Voting shares your car, gas price and estimate. View privacy details." data-icon="privacy"></a>
               </div>
-              <p class="small" id="price-rating-disclosure">Shares car, gas price and estimate. <a href="fuelroute-privacy.html#price-feedback">Privacy</a></p>
               <div id="price-rating-direction" hidden>
-                <p class="small" id="price-rating-direction-title">Compared with what you paid:</p>
+                <p class="sr-only" id="price-rating-direction-title">Compared with what you paid</p>
                 <div class="price-rating-actions" role="group" aria-labelledby="price-rating-direction-title">
-                  <button class="btn icon-text" type="button" data-price-direction="estimate_low" aria-label="Estimate was too low"><span data-icon="lower"></span>Too low</button>
-                  <button class="btn icon-text" type="button" data-price-direction="estimate_high" aria-label="Estimate was too high"><span data-icon="higher"></span>Too high</button>
+                  <button class="icon-button" type="button" data-price-direction="estimate_low" aria-label="Estimate was too low" data-tip data-icon="lower"></button>
+                  <button class="icon-button" type="button" data-price-direction="estimate_high" aria-label="Estimate was too high" data-tip data-icon="higher"></button>
                 </div>
               </div>
               <p class="small" id="price-rating-status" role="status"></p>
               <div class="price-rating-actions" id="price-rating-retry-actions" hidden>
-                <button class="btn icon-text" type="button" id="price-rating-retry" aria-label="Retry vote"><span data-icon="refresh"></span>Retry</button>
-                <button class="icon-button" type="button" id="price-rating-cancel" aria-label="Skip rating" title="Skip rating" data-icon="close"></button>
+                <button class="icon-button" type="button" id="price-rating-retry" aria-label="Retry vote" data-tip data-icon="refresh"></button>
+                <button class="icon-button" type="button" id="price-rating-cancel" aria-label="Skip rating" data-tip data-icon="close"></button>
               </div>
             </section>
-            <div class="field-heading" id="route-compare-heading">
-              <span data-icon="route"></span><button class="text-btn" type="button" id="toggle-route-choices" aria-expanded="false" aria-controls="route-compare-panel">Compare routes <span data-icon="plus"></span></button>
-              <button class="help-button" type="button" aria-label="Help with route comparison" aria-expanded="false" data-help="Compare time, fuel and cost. Tap a route to see it on the map and use its estimate."><span aria-hidden="true">?</span></button>
+            <div class="section-tools lower-actions">
+              <button class="icon-button" type="button" id="toggle-route-choices" aria-label="Compare routes" aria-expanded="false" aria-controls="route-compare-panel" data-tip="Compare routes by time, fuel and cost" data-icon="route"></button>
+              <button class="icon-button" type="button" id="log" aria-label="Log fuel used" data-tip data-icon="fuel"></button>
+              <button class="icon-button" type="button" id="toggle-toll" aria-label="Add tolls" aria-expanded="false" aria-controls="toll-entry" data-tip data-icon="toll"></button>
+              <button class="icon-button" type="button" id="toggle-estimate-details" aria-label="Estimate details" aria-expanded="false" aria-controls="estimate-detail-panel" data-tip data-icon="chart"></button>
+              <p class="small" id="toll-total">Tolls excluded</p>
             </div>
             <div id="route-compare-panel" hidden>
-              <div class="route-columns" aria-hidden="true">
-                <span>Route</span><span class="icon-text"><span data-icon="clock"></span>Time</span>
-                <span class="icon-text"><span data-icon="fuel"></span>Fuel</span><span class="icon-text"><span data-icon="cost"></span>Cost</span>
+              <div class="route-columns">
+                <button class="info-icon metric-icon" type="button" aria-label="Route number" data-tip data-tip-click data-icon="route"></button>
+                <button class="info-icon metric-icon" type="button" aria-label="Drive time" data-tip data-tip-click data-icon="clock"></button>
+                <button class="info-icon metric-icon" type="button" aria-label="Fuel needed" data-tip data-tip-click data-icon="fuel"></button>
+                <button class="info-icon metric-icon" type="button" aria-label="Fuel cost" data-tip data-tip-click data-icon="cost"></button>
               </div>
               <div id="route-choices" aria-label="Choose a route"></div>
             </div>
-            <div class="lower-actions">
-              <button class="btn icon-text" type="button" id="log"><span data-icon="fuel"></span>Log fuel used</button>
-              <button class="text-btn icon-text" type="button" id="toggle-toll" aria-expanded="false" aria-controls="toll-entry"><span data-icon="toll"></span><span id="toll-button-label">Add tolls</span></button>
-              <p class="small" id="toll-total">Tolls excluded</p>
+            <div class="icon-field" id="toll-entry" hidden>
+              <span aria-hidden="true">₱</span><input type="number" id="toll" aria-label="Toll amount in pesos" min="0" max="100000" step=".01">
             </div>
-            <label id="toll-entry" hidden>Tolls (₱)<input type="number" id="toll" min="0" max="100000" step=".01"></label>
-            <details class="section-disclosure">
-              <summary><span data-icon="chart"></span>Estimate details</summary>
+            <div id="estimate-detail-panel" hidden>
               <p class="small" id="baseline-note" hidden></p>
               <p class="small" id="traffic-impact" hidden></p>
               <ul id="estimate-notes" class="estimate-facts"></ul>
               <dl id="breakdown" class="breakdown"></dl>
-            </details>
+            </div>
           </section>
         </div>
       </div>
@@ -1032,17 +1020,19 @@ function setDisclosure(button,open) {
 
 function initPlannerControls() {
   document.querySelectorAll('[data-icon]').forEach(node => node.append(uiIcon(node.dataset.icon)));
-  for (const id of ['toggle-price-lookup','toggle-trip-settings','toggle-route-choices']) {
+  for (const id of ['toggle-price-lookup','toggle-trip-settings','toggle-load','toggle-route-choices','toggle-estimate-details']) {
     const button = $(id);
     button.addEventListener('click',() => setDisclosure(button,button.getAttribute('aria-expanded') !== 'true'));
   }
   const tooltip = $('field-help');
   let current;
+  let described;
   let pinned = false;
+  let hideTimer;
   function closeHelp() {
-    if (!current) return;
-    current.setAttribute('aria-expanded','false');
-    current.removeAttribute('aria-describedby');
+    clearTimeout(hideTimer);
+    if (described) described.removeAttribute('aria-describedby');
+    described = null;
     current = null;
     pinned = false;
     tooltip.hidden = true;
@@ -1059,38 +1049,48 @@ function initPlannerControls() {
     tooltip.style.top = (below + tooltip.offsetHeight < innerHeight - 8
       ? below : Math.max(8,anchor.top - tooltip.offsetHeight - 5)) + 'px';
   }
-  function showHelp(button) {
-    if (current !== button) closeHelp();
-    current = button;
-    tooltip.textContent = button.dataset.help;
+  function showHelp(anchor,focusTarget = null) {
+    clearTimeout(hideTimer);
+    if (current !== anchor) closeHelp();
+    current = anchor;
+    tooltip.textContent = anchor.dataset.tip || anchor.getAttribute('aria-label');
     tooltip.hidden = false;
-    button.setAttribute('aria-expanded','true');
-    button.setAttribute('aria-describedby',tooltip.id);
+    if (focusTarget && !focusTarget.hasAttribute('aria-describedby')) {
+      focusTarget.setAttribute('aria-describedby',tooltip.id);
+      described = focusTarget;
+    }
     placeHelp();
   }
-  document.querySelectorAll('[data-help]').forEach(button => {
-    button.addEventListener('pointerenter',event => {
-      if (event.pointerType === 'mouse' && !pinned) showHelp(button);
-    });
-    button.addEventListener('pointerleave',() => {
-      if (current === button && !pinned && !button.matches(':focus-visible')) closeHelp();
-    });
-    button.addEventListener('focus',() => {
-      if (button.matches(':focus-visible')) showHelp(button);
-    });
-    button.addEventListener('blur',() => {
-      if (current === button) closeHelp();
-    });
-    button.addEventListener('click',() => {
-      if (current === button && pinned) closeHelp();
-      else {
-        showHelp(button);
-        pinned = true;
-      }
-    });
+  function hideAfterPointerLeaves(target) {
+    if (!pinned && !described && !current?.contains(target) && !tooltip.contains(target)) {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(closeHelp,120);
+    }
+  }
+  document.addEventListener('pointerover',event => {
+    if (event.pointerType !== 'mouse' || pinned) return;
+    const anchor = event.target.closest('[data-tip]');
+    if (anchor && !anchor.contains(event.relatedTarget)) showHelp(anchor);
+  });
+  document.addEventListener('pointerout',event => {
+    if (current && current.contains(event.target)) hideAfterPointerLeaves(event.relatedTarget);
+  });
+  tooltip.addEventListener('pointerenter',() => clearTimeout(hideTimer));
+  tooltip.addEventListener('pointerleave',event => hideAfterPointerLeaves(event.relatedTarget));
+  document.addEventListener('focusin',event => {
+    const anchor = event.target.closest('[data-tip]');
+    if (anchor && event.target.matches(':focus-visible')) showHelp(anchor,event.target);
+  });
+  document.addEventListener('focusout',event => {
+    if (current?.contains(event.target)) closeHelp();
   });
   document.addEventListener('click',event => {
-    if (current && !current.contains(event.target)) closeHelp();
+    const anchor = event.target.closest('[data-tip-click]');
+    if (!anchor || (current === anchor && pinned)) closeHelp();
+    else {
+      showHelp(anchor,anchor);
+      pinned = true;
+    }
   });
   document.addEventListener('keydown',event => {
     if (event.key === 'Escape') closeHelp();
@@ -1841,7 +1841,7 @@ function renderFuelPrice() {
   const useOlder = status === 'expired' && key === acceptedOlderPrice && value != null;
   const useReference = $('use-doe-price');
   useReference.hidden = value == null || status === 'upcoming' || (status === 'expired' ? useOlder && !userPrice : !userPrice);
-  useReference.textContent = status === 'expired' ? 'Use older price' : 'Use price';
+  useReference.setAttribute('aria-label',status === 'expired' ? 'Use older price' : 'Use price');
   const note = userPrice ? '' : status === 'expired'
     ? useOlder ? 'Using an older DOE price' : 'Older DOE prices available'
     : status === 'current' && value != null ? 'Using the DOE price' : '';
@@ -1878,7 +1878,7 @@ function applyFuelReport(data) {
     option.value = area;
     return option;
   });
-  $('fuel-area').replaceChildren(new Option('Select area',''),...options);
+  $('fuel-area').replaceChildren(new Option('Area',''),...options);
   if (options.some(option => option.value === previous)) $('fuel-area').value = previous;
   if (automaticArea) matchFuelArea(pins.origin);
   else renderFuelPrice();
@@ -1956,7 +1956,7 @@ function initVehicleAndPrice() {
   });
   $('trip-form').addEventListener('invalid',event => {
     if ($('trip-settings').contains(event.target)) setDisclosure($('toggle-trip-settings'),true);
-    for (let details = event.target.closest('details'); details; details = details.parentElement.closest('details')) details.open = true;
+    if (event.target === $('load')) setDisclosure($('toggle-load'),true);
   },true);
 }
 
@@ -2291,7 +2291,7 @@ function render() {
     $('map-foot').textContent = from + ' → ' + to + (via ? ' via ' + via : '');
   }
   $('map-legend').hidden = estimateStale || !mapReady || routes.length < 2;
-  $('route-compare-heading').hidden = routes.length < 2;
+  $('toggle-route-choices').hidden = routes.length < 2;
   if (routes.length < 2) setDisclosure($('toggle-route-choices'),false);
   const fastest = Math.min(...routes.map(route => route.time.at(-1)));
   const lowest = Math.min(...routes.map(route => route.result.liters));
@@ -2300,14 +2300,28 @@ function render() {
     button.type = 'button';
     button.id = 'pick-' + index;
     button.setAttribute('aria-pressed',String(index === selected));
-    const name = item('span','Route ' + (index + 1),'route-name');
-    const tags = item('small',undefined,'route-tags');
-    if (route.time.at(-1) === fastest) tags.append(item('span','Fastest'));
-    if (route.result.liters === lowest) tags.append(item('span','Least fuel'));
+    const number = index + 1;
+    const name = item('span',String(number),'route-name');
+    const tags = item('span',undefined,'route-tags');
+    const labels = [];
+    for (const [matches,icon,label] of [
+      [route.time.at(-1) === fastest,'bolt','Fastest'],
+      [route.result.liters === lowest,'drop','Least fuel']
+    ]) {
+      if (!matches) continue;
+      const badge = item('span');
+      badge.dataset.tip = label;
+      badge.append(uiIcon(icon));
+      tags.append(badge);
+      labels.push(label);
+    }
     if (tags.childElementCount) name.append(tags);
-    const fuel = route.result.liters;
-    button.append(name,item('span',formatMinutes(route.time.at(-1))),item('span',fuel.toFixed(2) + ' L'),
-      item('span',php.format(fuel * config.price),'route-cost'));
+    const driveTime = formatMinutes(route.time.at(-1));
+    const fuel = route.result.liters.toFixed(2) + ' L';
+    const cost = php.format(route.result.liters * config.price);
+    button.dataset.tip = ['Route ' + number,...labels].join(' · ');
+    button.setAttribute('aria-label',[button.dataset.tip,driveTime,fuel,cost].join(', '));
+    button.append(name,item('span',driveTime),item('span',fuel),item('span',cost,'route-cost'));
     button.addEventListener('click',() => {
       if (snapshot.rating && !snapshot.rating.payload) snapshot.rating.expanded = false;
       selected = index;
@@ -2373,7 +2387,7 @@ async function calculateTrip(event) {
   calculate.disabled = true;
   trackUsage('calculation_started');
   $('feedback-confirmation').hidden = true;
-  calculate.textContent = 'Calculating…';
+  calculate.setAttribute('aria-busy','true');
   setStatus('Finding places and routes…');
   const revision = inputRevision;
   try {
@@ -2447,7 +2461,7 @@ async function calculateTrip(event) {
   } finally {
     locked = false;
     calculate.disabled = false;
-    calculate.textContent = 'Calculate routes';
+    calculate.removeAttribute('aria-busy');
   }
 }
 
@@ -2492,7 +2506,7 @@ $('toggle-toll').addEventListener('click',() => {
   const entry = $('toll-entry');
   entry.hidden = !entry.hidden;
   $('toggle-toll').setAttribute('aria-expanded',String(!entry.hidden));
-  $('toll-button-label').textContent = entry.hidden ? 'Add tolls' : 'Hide tolls';
+  $('toggle-toll').setAttribute('aria-label',entry.hidden ? 'Add tolls' : 'Hide tolls');
   if (!entry.hidden) $('toll').focus();
 });
 $('toll').addEventListener('input',() => {
@@ -2990,7 +3004,8 @@ function collapsePanel(collapse) {
   $('planner').classList.toggle('panel-collapsed',collapse);
   $('trip-form').hidden = collapse;
   $('toggle-panel').setAttribute('aria-expanded',String(!collapse));
-  $('toggle-panel').textContent = collapse ? 'Show planner' : 'Hide planner';
+  $('toggle-panel').setAttribute('aria-label',collapse ? 'Show planner' : 'Hide planner');
+  $('toggle-panel').replaceChildren(uiIcon(collapse ? 'plus' : 'minus'));
   if (!$('results').hidden || mapStops().length) fitMap();
 }
 
