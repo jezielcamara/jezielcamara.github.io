@@ -42,14 +42,14 @@ async function openPlanner(page, options = {}) {
 }
 
 async function lookup(page) {
-  await page.getByText('DOE price lookup', { exact:true }).click();
+  await page.getByRole('button', { name:'Look up gas prices' }).click();
   await page.locator('#fuel-area').selectOption('Makati City');
 }
 
 async function importTrip(page) {
-  await page.getByRole('button',{ name:'Google Maps link',exact:true }).click();
+  await page.getByRole('button',{ name:'Maps link',exact:true }).click();
   await page.locator('#maps-link').fill('https://maps.app.goo.gl/fixture123');
-  await page.getByRole('button',{ name:'Import Maps link',exact:true }).click();
+  await page.getByRole('button',{ name:'Use Maps link',exact:true }).click();
   await expect(page.locator('#origin')).toHaveValue('14.48748,121.04306');
   await expect(page.locator('#destination')).toHaveValue('14.54909,121.02788');
 }
@@ -57,16 +57,16 @@ async function importTrip(page) {
 test('expired prices require a choice, and refresh preserves manual entry', async ({ page }) => {
   await openPlanner(page);
   await lookup(page);
-  await expect(page.locator('#pump-price-note')).toContainText('Older DOE report');
+  await expect(page.locator('#price-source')).toContainText('Older DOE report');
   await expect(page.locator('#price')).toHaveValue('');
-  await page.getByRole('button',{ name:'Use older DOE price' }).click();
+  await page.getByRole('button',{ name:'Use older price' }).click();
   await expect(page.locator('#price')).toHaveValue(String(oldReport.areas['Makati City'].DIESEL[2]));
-  await expect(page.locator('#pump-price-note')).toContainText('Using older DOE reference');
+  await expect(page.locator('#pump-price-note')).toContainText('Using an older DOE price');
   await page.locator('#price').fill('85');
   await page.getByRole('button',{ name:'Refresh prices' }).click();
-  await expect(page.locator('#price-update')).toHaveText('No newer DOE report found.');
+  await expect(page.locator('#price-update')).toHaveText('No newer prices.');
   await expect(page.locator('#price')).toHaveValue('85');
-  await expect(page.locator('#pump-price-note')).toContainText('Using your pump price');
+  await expect(page.locator('#pump-price-note')).toBeHidden();
 });
 
 test('current DOE prices fill automatically and a malformed refresh preserves them', async ({ page }) => {
@@ -77,7 +77,7 @@ test('current DOE prices fill automatically and a malformed refresh preserves th
   await expect(page.locator('#price')).toHaveValue(price);
   current = { ...oldReport, to:'2026-11-30',areas:{ 'Makati City':{ DIESEL:[80,90,120] } } };
   await page.getByRole('button',{ name:'Refresh prices' }).click();
-  await expect(page.locator('#price-update')).toContainText('last verified report');
+  await expect(page.locator('#price-update')).toContainText('last report');
   await expect(page.locator('#price')).toHaveValue(price);
 });
 
@@ -86,13 +86,13 @@ test('a short link can produce a route, with the price source, terrain caveat, a
   await importTrip(page);
   await page.locator('#price').fill('85');
   await page.getByRole('button',{ name:'Calculate routes',exact:true }).click();
-  await expect(page.locator('#result-source')).toContainText('Live traffic-informed');
+  await expect(page.locator('#result-source')).toHaveText('Live traffic');
   await expect(page.locator('#drive-time')).toHaveText('30 min');
-  await expect(page.locator('#estimate-price')).toHaveText('₱85.00/L · Your pump price');
+  await expect(page.locator('#estimate-price')).toHaveText('₱85.00/L · Your price');
   await expect(page.locator('#estimate-caveats')).toContainText('Flat terrain assumed');
   await expect(page.locator('#toll-total')).toHaveText('Tolls excluded');
   const fuelCost = (await page.locator('#fuel-cost').textContent()).trim();
-  await page.getByRole('button',{ name:'Add toll amount' }).click();
+  await page.getByRole('button',{ name:'Add tolls' }).click();
   await page.locator('#toll').fill('0');
   await expect(page.locator('#toll-total')).toHaveText('Toll entered: ₱0.00 · Fuel + tolls ' + fuelCost);
 });
@@ -107,9 +107,9 @@ test('scheduled route falls back to OSRM without claiming a traffic forecast', a
   await page.locator('#departure-mode').selectOption('later');
   await page.locator('#departure').fill('2026-11-30T09:00');
   await page.getByRole('button',{ name:'Calculate routes',exact:true }).click();
-  await expect(page.locator('#result-source')).toContainText('Baseline');
+  await expect(page.locator('#result-source')).toHaveText('Traffic unavailable');
   await expect(page.locator('#drive-time')).toHaveText('20 min');
-  await expect(page.locator('#estimate-caveats')).toContainText('Departure time shifts arrival only');
+  await expect(page.locator('#estimate-caveats')).toContainText('Time of day doesn’t change this estimate');
 });
 
 test('a provider outage preserves the trip and calculation can be retried', async ({ page }) => {
@@ -184,14 +184,14 @@ test('only a successful live calculation offers an optional fuel-cost vote', asy
     votes.push(route.request().postDataJSON());
     return route.fulfill({ json:{ok:true} });
   } });
-  const rating = page.getByRole('region',{name:'Was the fuel cost accurate?'});
+  const rating = page.getByRole('region',{name:'Fuel cost look right?'});
   await expect(rating).toBeHidden();
   await importTrip(page);
   await page.locator('#price').fill('85.25');
   const calculate = page.getByRole('button',{name:'Calculate routes',exact:true});
   await calculate.click();
   await expect(rating).toBeVisible();
-  await rating.getByRole('button',{name:'Skip',exact:true}).click();
+  await rating.getByRole('button',{name:'Skip rating',exact:true}).click();
   await expect(rating).toBeHidden();
   expect(votes).toHaveLength(0);
   if (await page.getByRole('button',{name:'Show planner',exact:true}).isVisible()) {
@@ -199,7 +199,7 @@ test('only a successful live calculation offers an optional fuel-cost vote', asy
   }
   await calculate.click();
   const cost = await page.locator('#fuel-cost').textContent();
-  await rating.getByRole('button',{name:'Yes',exact:true}).click();
+  await rating.getByRole('button',{name:'Yes, fuel cost looks right',exact:true}).click();
   await expect(rating).toContainText('Your vote was saved.');
   expect(votes).toEqual([{
     id:expect.any(String),version:'map-planner-2',vote:'up',direction:null,
@@ -224,9 +224,10 @@ test('a negative vote waits for a comparison and can retry with the same data', 
   await page.getByRole('button',{name:'Use this car'}).click();
   await page.locator('#price').fill('71.50');
   await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
-  const rating = page.getByRole('region',{name:'Was the fuel cost accurate?'});
-  await rating.getByRole('button',{name:'No',exact:true}).click();
-  await expect(rating.getByRole('button',{name:'No',exact:true})).toHaveAttribute('aria-expanded','true');
+  const rating = page.getByRole('region',{name:'Fuel cost look right?'});
+  const down = rating.getByRole('button',{name:'No, fuel cost looks off',exact:true});
+  await down.click();
+  await expect(down).toHaveAttribute('aria-expanded','true');
   await expect(rating.getByRole('button',{name:'Estimate was too high'})).toBeVisible();
   expect(votes).toHaveLength(0);
   await rating.getByRole('button',{name:'Estimate was too low'}).click();
@@ -237,4 +238,67 @@ test('a negative vote waits for a comparison and can retry with the same data', 
   expect(votes[0]).toMatchObject({vote:'down',direction:'estimate_low',vehicle:'custom',vehicleType:'pickup',fuel:'gasoline',unitPriceCentavos:7150});
   expect(JSON.stringify(votes[0])).not.toContain('My private car name');
   expect(votes[1]).toEqual(votes[0]);
+});
+
+test('help and the compact planner disclosures are available without extra copy', async ({ page }) => {
+  await openPlanner(page);
+  const linkMode = page.getByRole('button',{name:'Maps link',exact:true});
+  await linkMode.click();
+  const link = page.getByRole('textbox',{name:'Google Maps link'});
+  const send = page.getByRole('button',{name:'Use Maps link'});
+  const help = page.getByRole('button',{name:'Help with Google Maps links'});
+  const tooltip = page.getByRole('tooltip');
+  await expect(link).toBeVisible();
+  await expect(send).toBeVisible();
+  const [fieldBox,sendBox] = await Promise.all([link.boundingBox(),send.boundingBox()]);
+  expect(sendBox.width).toBeGreaterThanOrEqual(44);
+  expect(sendBox.x).toBeGreaterThanOrEqual(fieldBox.x + fieldBox.width);
+  expect(Math.abs(sendBox.y - fieldBox.y)).toBeLessThan(4);
+  await expect(tooltip).toBeHidden();
+  if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+    await help.hover();
+    await expect(tooltip).toContainText('tap Share');
+    await link.hover();
+    await expect(tooltip).toBeHidden();
+  }
+  await page.getByRole('button',{name:'Enter places',exact:true}).focus();
+  await page.keyboard.press('Tab');
+  await expect(help).toBeFocused();
+  await expect(tooltip).toContainText('tap Share');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await help.click();
+  await expect(tooltip).toContainText('tap Share');
+  await link.fill('https://maps.app.goo.gl/fixture123');
+  await link.press('Enter');
+  await expect(page.locator('#destination')).toHaveValue('14.54909,121.02788');
+  await expect(tooltip).toBeHidden();
+  await expect(page.getByRole('button',{name:'Try an example'})).toHaveCount(0);
+  const options = page.getByRole('button',{name:'Trip options',exact:true});
+  await expect(options).toHaveAttribute('aria-expanded','false');
+  await options.click();
+  await expect(page.getByLabel('People including driver')).toBeVisible();
+  await expect(page.getByLabel('A/C',{exact:true})).toBeChecked();
+  await expect(page.getByLabel('Avoid tolls')).not.toBeChecked();
+  const order = await page.locator('#vehicle, #toggle-trip-settings, #departure-mode').evaluateAll(nodes => nodes.map(node => node.id));
+  expect(order).toEqual(['vehicle','toggle-trip-settings','departure-mode']);
+});
+
+test('a compact route comparison can select another route and still show the breakdown', async ({ page }) => {
+  const second = { ...routeFixture, summary:{ lengthInMeters:9500,travelTimeInSeconds:2400 } };
+  await openPlanner(page,{ routeResponse:route => route.fulfill({ json:{routes:[routeFixture,second]} }) });
+  await importTrip(page);
+  await page.locator('#price').fill('85');
+  await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
+  const compare = page.getByRole('button',{name:'Compare routes'});
+  await expect(compare).toHaveAttribute('aria-expanded','false');
+  await compare.click();
+  await expect(page.locator('#pick-0')).toContainText('Fastest');
+  await expect(page.locator('#pick-0')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#pick-1').click();
+  await expect(page.locator('#pick-1')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#drive-time')).toHaveText('40 min');
+  await expect(page.locator('#distance')).toHaveText('9.5');
+  await page.getByText('Estimate details',{exact:true}).click();
+  await expect(page.locator('#breakdown')).toContainText('Air resistance');
 });

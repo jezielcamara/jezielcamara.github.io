@@ -180,7 +180,6 @@
     .summary dt { font-size: .875rem; color: var(--quiet); }
     .summary dd { font-size: clamp(1.25rem, 2.5vw, 2rem); line-height: 1.2; margin: 3px 0 0; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .summary dd .unit { font-size: .65em; letter-spacing: -.01em; }
-    .route-table { margin-top: 21px; }
     .route-title { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
     .route-button { width: 100%; min-height: 56px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 40px 65px 78px; gap: 8px; border: 0; border-top: 1px solid var(--rule); text-align: left; align-items: center; background: none; color: var(--ink); font-variant-numeric: tabular-nums; font-size: .875rem; }
     .route-button:last-child { border-bottom: 1px solid var(--rule); }
@@ -392,8 +391,6 @@
     .panel-actions { position: sticky; bottom: -14px; margin: 8px -2px 0; padding: 7px 2px 12px; background:var(--surface); z-index: 2; }
     #planner .panel-actions .primary { margin-top: 0; }
     #planner .form-status { margin-top: 5px; }
-    .form-secondary { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
-    .form-secondary .text-btn { padding-inline: 0; }
     .mode { margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 10px; background:var(--wash); padding: 3px; }
     .mode button { border-radius: 7px; min-height: 44px; border: 1px solid transparent; }
     .mode button[aria-pressed="true"] { background:var(--active); border-color:var(--input-rule); color:var(--ink); }
@@ -406,14 +403,13 @@
     .pump-price { margin-top: 12px; }
     .pricing { margin-top:6px; padding-inline:10px; border:1px solid var(--rule); border-radius:10px; background:var(--wash); }
     .pricing[open] { padding-bottom:8px; }
-    .price-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
     .pricing .small { overflow-wrap: anywhere; }
     #price-source { display: inline-block; margin-top: 3px; font-size: .78rem; }
     .trip-settings { margin-top: 9px; }
     .advanced-fields { padding-bottom: 7px; }
     .vehicle-head { margin-top: 2px; }
     .vehicle-head small { display: block; margin-top: 4px; }
-    .vehicle-head button { width: 100%; text-align: left; min-height: 44px; }
+    .vehicle-head > button { width: 100%; text-align: left; min-height: 44px; }
     .vehicle-pick { display: grid; text-align: left; background: var(--wash); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 11px; }
     .vehicle-pick:hover { background:var(--active); }
     #vehicle-options { max-height: 26dvh; overflow: auto; }
@@ -424,8 +420,6 @@
     .summary > div:first-child { background:var(--accent); color:var(--on-accent); }
     .summary > div:first-child dt { color:var(--on-accent); }
     .summary dd { font-size: clamp(1.2rem, 2vw, 1.65rem); }
-    #planner .route-table { margin-top: 9px; }
-    #planner .route-table summary { min-height: 38px; }
     #planner .route-button { grid-template-columns: minmax(0,1fr) 61px 54px 78px; gap: 4px; padding-inline: 5px; font-size: .8rem; }
     .route-button:hover { background:var(--wash); }
     .route-button[aria-pressed="true"] { background:var(--active); color:var(--ink); box-shadow:inset 3px 0 var(--route-active); }
@@ -580,7 +574,6 @@
     .price-rating-actions button { min-height:36px; padding:4px 9px; }
     .price-rating-actions button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); color:var(--blue); }
     .price-rating .small { margin:3px 0; }
-    .price-rating .rating-icon { font-size:1rem; line-height:1; }
     @media (pointer:coarse) { .price-rating-actions button { min-height:44px; } }
     @media (prefers-reduced-motion:no-preference) {
       .price-rating:not([hidden]) { animation:price-rating-in .2s ease-out both; }
@@ -605,12 +598,104 @@
       line-height:1.18125rem;
     }
     input:not([type="checkbox"]), select { font-size:.9rem; line-height:1.5rem; }
+    .ui-icon { width:16px; height:16px; flex:none; vertical-align:middle; color:var(--blue); }
+    .icon-text, .field-heading { display:flex; align-items:center; gap:6px; }
+    .field-heading { min-height:26px; font-size:.84rem; font-weight:650; }
+    .field-heading label { font-size:inherit; font-weight:inherit; margin:0; }
+    .field-heading h2 { margin:0; }
+    .icon-text .control-text { transform:none; }
+    .mode .icon-text { justify-content:center; }
+    .icon-button, .help-button { display:inline-grid; flex:none; place-items:center; border:0; cursor:pointer; }
+    .icon-button { width:44px; height:44px; padding:0; border-radius:10px; background:var(--wash); color:var(--ink); }
+    .icon-button:hover, .icon-button:focus-visible, .icon-button[aria-expanded="true"] { background:var(--active); }
+    .form .icon-button.primary { width:44px; margin:0; background:var(--accent); color:var(--on-accent); }
+    .form .icon-button.primary:is(:hover,:focus-visible) { background:var(--accent-hover); }
+    .icon-button:disabled { opacity:.55; cursor:not-allowed; }
+    .icon-button .ui-icon { width:18px; height:18px; color:currentColor; }
+    .help-button { width:28px; height:28px; padding:0; border-radius:8px; background:transparent; color:var(--quiet); font-size:.76rem; }
+    .help-button > span { display:grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--wash); font-weight:700; }
+    .help-button:is(:hover,:focus-visible,[aria-expanded="true"]) > span { color:var(--blue); background:var(--active); }
+    .field-help { position:fixed; z-index:900; width:max-content; max-width:min(250px,calc(100vw - 24px)); padding:9px 11px; border-radius:10px; color:var(--ink); background:var(--surface); box-shadow:var(--shadow); font-size:.82rem; pointer-events:none; }
+    .input-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; }
+    .input-action.price-row { grid-template-columns:auto minmax(0,1fr); }
+    .input-action > input, .price-row input { min-width:0; }
+    .price-row .icon-button[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
+    #price-lookup-panel { padding:8px; border:0; }
+    .price-lookup-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; }
+    .price-lookup-footer > a { flex:1; }
+    #price-lookup-panel .group { gap:4px; }
+    #price-lookup-panel :is(.small,label) { margin:0; }
+    #price-lookup-panel .split { gap:6px; }
+    #price-lookup-panel select { margin-top:3px; }
+    #doe-status:empty, #price-update:empty, #price-rating-status:empty { display:none; }
+    .vehicle-head > #vehicle { margin-top:2px; text-align:left; }
+    #vehicle-source:empty { display:none; }
+    .section-disclosure { margin:0; }
+    .section-disclosure > summary { justify-content:flex-start; gap:7px; }
+    .section-disclosure > summary::after { margin-left:auto; }
+    .field-heading > .text-btn { padding-inline:0; }
+    .field-heading > .text-btn[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
+    .compact-checks { display:flex; flex-wrap:wrap; column-gap:14px; }
+    .compact-checks .check { gap:5px; }
+    #results .summary dt { display:flex; gap:4px; align-items:center; }
+    #results .summary dt .ui-icon { width:13px; height:13px; color:currentColor; }
+    .result-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:3px 0; }
+    .result-meta .small { margin:0; transform:none; font-size:.76rem; }
+    #result-source { padding:2px 6px; border-radius:6px; background:var(--wash); }
+    .route-columns, #planner .route-button { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.62fr) minmax(0,1fr); gap:5px; align-items:center; padding-inline:7px; }
+    .route-columns { color:var(--quiet); font-size:.7rem; margin-bottom:4px; }
+    .route-columns .ui-icon { width:13px; height:13px; color:currentColor; }
+    .route-columns > span:not(:first-child), .route-button > span:not(:first-child) { justify-self:end; }
+    .route-columns .icon-text { gap:3px; }
+    #planner #route-choices { display:grid; gap:4px; }
+    #planner .route-button { min-height:44px; border:0; border-radius:8px; background:var(--wash); }
+    #planner .route-button[aria-pressed="true"] { background:var(--active); }
+    #planner .route-button .route-name { min-width:0; }
+    #planner .route-button .route-tags { display:flex; flex-wrap:wrap; gap:1px 4px; margin-top:2px; color:var(--quiet); font-size:.67rem; line-height:1.15; }
+    .route-tags .ui-icon { width:11px; height:11px; }
+    #results .lower-actions { margin-block:8px; }
+    #results .estimate-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; padding:0; list-style:none; }
+    #results .estimate-facts li { font-size:.76rem; color:var(--quiet); }
+    #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button { width:38px; background:var(--surface); }
+    #price-rating-votes .icon-button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); }
+    .price-rating-line { gap:2px 6px; }
+    .price-rating-line strong { font-size:.84rem; }
+    #price-rating-disclosure { font-size:.73rem; transform:none; }
+    @media (pointer:coarse) {
+      .help-button { min-height:38px; min-width:36px; }
+      #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button { width:44px; }
+    }
     @supports (-webkit-touch-callout:none) {
       @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
     }
   </style>
 </head>
 <body data-release="map-planner">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="ui-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+      <symbol id="ui-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="ui-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></symbol>
+      <symbol id="ui-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="ui-car" viewBox="0 0 24 24"><path d="m5 10 2-5h10l2 5M5 17v3m14-3v3M3 11l2-1h14l2 1v6H3Zm3 3h2m8 0h2"/></symbol>
+      <symbol id="ui-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v1"/></symbol>
+      <symbol id="ui-bag" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M8 10v7m8-7v7"/></symbol>
+      <symbol id="ui-ac" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/></symbol>
+      <symbol id="ui-toll" viewBox="0 0 24 24"><path d="M4 20v-8m16 8v-8M3 7h18v5H3zm4 0 3 5m4-5 3 5"/></symbol>
+      <symbol id="ui-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="ui-fuel" viewBox="0 0 24 24"><path d="M3 21h13m-2 0V4H5v17M5 10h9m0 3h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-7l-4-4m2 2v3h2"/></symbol>
+      <symbol id="ui-cost" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h1m10 0h1"/></symbol>
+      <symbol id="ui-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></symbol>
+      <symbol id="ui-chart" viewBox="0 0 24 24"><path d="M4 20h16M6 16v-4m6 4V8m6 8V4"/></symbol>
+      <symbol id="ui-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5m-11 5v-5h5m-4-1a7 7 0 0 1 12-4l3 3m-16 4 3 3a7 7 0 0 0 12-4"/></symbol>
+      <symbol id="ui-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="ui-up" viewBox="0 0 24 24"><path d="M7 10 11 3c2 0 3 1 3 3v3h5a2 2 0 0 1 2 2.4l-1.8 7A2 2 0 0 1 17 20H7ZM3 10h4v10H3z"/></symbol>
+      <symbol id="ui-down" viewBox="0 0 24 24"><path d="m7 14 4 7c2 0 3-1 3-3v-3h5a2 2 0 0 0 2-2.4l-1.8-7A2 2 0 0 0 17 4H7ZM3 4h4v10H3z"/></symbol>
+      <symbol id="ui-higher" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+      <symbol id="ui-lower" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+    </defs>
+  </svg>
+  <div class="field-help" id="field-help" role="tooltip" hidden></div>
   <a class="skip" href="#planner-title">Skip to planner</a>
   <header>
     <div class="wrap topbar">
@@ -636,13 +721,18 @@
           </div>
           <form id="trip-form" class="form">
           <div class="mode" aria-label="Where to get the trip stops">
-            <button type="button" data-mode="link" aria-pressed="false">Google Maps link</button>
-            <button type="button" data-mode="manual" aria-pressed="true">Enter places</button>
+            <button type="button" class="icon-text" data-mode="link" aria-pressed="false"><span data-icon="link"></span>Maps link</button>
+            <button type="button" class="icon-text" data-mode="manual" aria-pressed="true"><span data-icon="pin"></span>Enter places</button>
           </div>
           <div id="from-link" class="group" hidden>
-            <label>Google Maps URL<input id="maps-link" type="url" inputmode="url" maxlength="8192" placeholder="Paste a Google Maps link" autocomplete="off"></label>
-            <p class="small inline-note">Paste a short or full Google Maps link to a place or trip. Cloudflare resolves short links through Google.</p>
-            <button type="button" class="btn" id="import-link">Import Maps link</button>
+            <div class="field-heading">
+              <label for="maps-link">Google Maps link</label>
+              <button class="help-button" type="button" aria-label="Help with Google Maps links" aria-expanded="false" data-help="In Google Maps, tap Share and copy the link to your place or directions. Paste it here, then tap the arrow."><span aria-hidden="true">?</span></button>
+            </div>
+            <div class="input-action">
+              <input id="maps-link" type="url" inputmode="url" maxlength="8192" placeholder="Paste link" autocomplete="off" disabled>
+              <button type="button" class="icon-button primary" id="import-link" aria-label="Use Maps link" title="Use Maps link" data-icon="arrow"></button>
+            </div>
             <p class="small" id="link-status" role="status" hidden></p>
             <a id="short-link" class="small" target="_blank" rel="noopener noreferrer" hidden>Open the short link in Maps</a>
             <div id="pin-slot" class="pin-slot" hidden>
@@ -665,54 +755,71 @@
             </div>
             <div id="imported-stops" class="group" hidden></div>
           </div>
+          <div class="vehicle-head">
+            <div class="field-heading">
+              <span data-icon="car"></span><label for="vehicle">Vehicle</label>
+              <button class="help-button" type="button" aria-label="Help with vehicle" aria-expanded="false" data-help="Pick the car you’ll drive. If it’s not listed, add your car and enter its average km per liter."><span aria-hidden="true">?</span></button>
+            </div>
+            <button type="button" id="vehicle" class="btn" aria-haspopup="dialog">2016 Toyota Innova Diesel</button>
+            <small class="small" id="vehicle-source"></small>
+          </div>
           <div class="pump-price">
-            <label>Pump price<span class="price-field"><input id="price" aria-label="Fuel price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span></label>
+            <div class="field-heading">
+              <span data-icon="fuel"></span><label for="price">Gas price</label>
+              <button class="help-button" type="button" aria-label="Help with gas price" aria-expanded="false" data-help="Enter your station’s price per liter for gasoline or diesel. Tap plus to check Department of Energy prices for your area."><span aria-hidden="true">?</span></button>
+            </div>
+            <div class="input-action price-row">
+              <button class="icon-button" id="toggle-price-lookup" type="button" aria-label="Look up gas prices" aria-expanded="false" aria-controls="price-lookup-panel" title="Look up gas prices" data-icon="plus"></button>
+              <span class="price-field"><input id="price" aria-label="Gas price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="Enter price"><span aria-hidden="true">₱/L</span></span>
+            </div>
             <p class="small inline-note" id="pump-price-note" role="status"></p>
-            <details class="pricing">
-              <summary>DOE price lookup</summary>
+            <div class="pricing" id="price-lookup-panel" hidden>
               <div class="group">
                 <div class="split">
-                  <label>Refuel in<select id="fuel-area"><option value="">Select area</option></select></label>
-                  <label>Fuel grade<select id="fuel-grade"></select></label>
+                  <label>Area<select id="fuel-area"><option value="">Select area</option></select></label>
+                  <label>Fuel<select id="fuel-grade"></select></label>
                 </div>
                 <p class="small" id="doe-status" role="status"></p>
-                <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
-                <p class="small" id="price-update" role="status"></p>
-                <div class="price-actions">
-                  <button class="text-btn" type="button" id="refresh-prices">Refresh prices</button>
-                  <button type="button" class="btn" id="use-doe-price" hidden>Use DOE price</button>
+                <div class="price-lookup-footer">
+                  <a class="small" id="price-source" target="_blank" rel="noopener noreferrer" hidden></a>
+                  <button type="button" class="btn" id="use-doe-price" hidden>Use price</button>
+                  <button class="icon-button" type="button" id="refresh-prices" aria-label="Refresh prices" title="Refresh prices" data-icon="refresh"></button>
                 </div>
+                <p class="small" id="price-update" role="status"></p>
               </div>
-            </details>
+            </div>
           </div>
           <hr class="fields-divider">
-          <div class="group">
-            <div class="vehicle-head">
-              <label for="vehicle">Vehicle</label>
-              <button type="button" id="vehicle" class="btn" aria-haspopup="dialog">2016 Toyota Innova Diesel</button>
-              <small class="small" id="vehicle-source"></small>
-            </div>
-            <label>Departure<select id="departure-mode"><option value="now">Leave now</option><option value="later">Schedule in Philippine time</option></select></label>
-            <label id="time-field" hidden>Departure date and time (PHT)<input id="departure" type="datetime-local"></label>
+          <div class="field-heading">
+            <span data-icon="people"></span><button class="text-btn" id="toggle-trip-settings" type="button" aria-expanded="false" aria-controls="trip-settings" title="Trip options">Trip options <span aria-hidden="true" data-icon="plus"></span></button>
+            <button class="help-button" type="button" aria-label="Help with trip options" aria-expanded="false" data-help="Count everyone in the car, including the driver. Add luggage and choose whether you’ll use A/C or avoid tolls."><span aria-hidden="true">?</span></button>
           </div>
-          <details class="trip-settings">
-            <summary>Passengers and trip options</summary>
+          <div class="trip-settings" id="trip-settings" hidden>
             <div class="group">
               <div class="split">
-                <label>People, including driver<select id="passengers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
-                <label>Luggage<select id="luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></label>
+                <label><span class="icon-text"><span data-icon="people"></span>People</span><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+                <label><span class="icon-text"><span data-icon="bag"></span>Bags</span><select id="luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></label>
               </div>
-              <label class="check"><input type="checkbox" id="ac" checked>Air conditioning</label>
-              <label class="check"><input type="checkbox" id="avoid">Avoid toll roads when available</label>
-              <details>
-                <summary>Advanced</summary>
+              <div class="compact-checks">
+                <label class="check"><input type="checkbox" id="ac" checked><span data-icon="ac"></span>A/C</label>
+                <label class="check"><input type="checkbox" id="avoid"><span data-icon="toll"></span>Avoid tolls</label>
+              </div>
+              <details class="section-disclosure">
+                <summary>Total weight (optional)</summary>
                 <div class="advanced-fields">
-                  <label>Exact load, including people and luggage (kg)<input type="number" id="load" min="0" max="3000" inputmode="decimal" placeholder="Use people and luggage choices"></label>
+                  <label>People + bags (kg)<input type="number" id="load" min="0" max="3000" inputmode="decimal" placeholder="Leave blank to use counts"></label>
                 </div>
               </details>
             </div>
-          </details>
-          <div class="form-secondary"><button type="button" id="example" class="text-btn">Try an example</button></div>
+          </div>
+          <div class="group">
+            <div class="field-heading">
+              <span data-icon="clock"></span><label for="departure-mode">Departure</label>
+              <button class="help-button" type="button" aria-label="Help with departure" aria-expanded="false" data-help="Use Leave now for current traffic, or pick a later time for a traffic forecast when available. Times are in the Philippines."><span aria-hidden="true">?</span></button>
+            </div>
+            <select id="departure-mode"><option value="now">Leave now</option><option value="later">Leave later</option></select>
+            <label id="time-field" hidden>Date and time (PH)<input id="departure" type="datetime-local"></label>
+          </div>
           <div class="panel-actions">
             <button class="btn primary" id="calculate" type="submit">Calculate routes</button>
             <p id="status" class="form-status" role="status"></p>
@@ -742,49 +849,68 @@
             <p class="map-foot small" id="map-foot" aria-live="polite"></p>
           </section>
           <section id="results" aria-labelledby="result-title" hidden>
-            <h2 id="result-title" tabindex="-1">Trip estimate</h2>
+            <div class="field-heading">
+              <h2 id="result-title" tabindex="-1">Trip estimate</h2>
+              <button class="help-button" type="button" aria-label="Help with trip estimate" aria-expanded="false" data-help="Fuel cost is based on the selected route, vehicle and gas price. Add tolls below if you know the amount."><span aria-hidden="true">?</span></button>
+            </div>
             <dl id="metrics" class="summary" aria-label="Selected route figures">
-              <div><dt>Fuel cost</dt><dd id="fuel-cost"></dd></div>
-              <div><dt>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
-              <div><dt id="drive-time-label">Drive time</dt><dd><span id="drive-time"></span></dd></div>
-              <div><dt>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
+              <div><dt><span data-icon="cost"></span>Fuel cost</dt><dd id="fuel-cost"></dd></div>
+              <div><dt><span data-icon="fuel"></span>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
+              <div><dt><span data-icon="clock"></span>Drive time</dt><dd><span id="drive-time"></span></dd></div>
+              <div><dt><span data-icon="route"></span>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
-            <p class="small" id="estimate-price"></p>
+            <div class="result-meta">
+              <p class="small" id="estimate-price"></p>
+              <p class="small" id="result-source" role="status"></p>
+            </div>
+            <p class="small" id="estimate-caveats" hidden></p>
+            <p class="small" id="feedback-confirmation" role="status" hidden></p>
             <section class="price-rating" id="price-rating" aria-labelledby="price-rating-title" hidden>
               <div class="price-rating-line">
-                <strong id="price-rating-title">Was the fuel cost accurate?</strong>
+                <strong id="price-rating-title">Fuel cost look right?</strong>
                 <div class="price-rating-actions" id="price-rating-votes">
-                  <button class="btn" type="button" id="price-rating-up"><span class="rating-icon" aria-hidden="true">&#128077;</span> Yes</button>
-                  <button class="btn" type="button" id="price-rating-down" aria-expanded="false" aria-controls="price-rating-direction"><span class="rating-icon" aria-hidden="true">&#128078;</span> No</button>
-                  <button class="text-btn" type="button" id="price-rating-skip">Skip</button>
+                  <button class="icon-button" type="button" id="price-rating-up" aria-label="Yes, fuel cost looks right" title="Looks right" data-icon="up"></button>
+                  <button class="icon-button" type="button" id="price-rating-down" aria-label="No, fuel cost looks off" title="Looks off" aria-expanded="false" aria-controls="price-rating-direction" data-icon="down"></button>
+                  <button class="icon-button" type="button" id="price-rating-skip" aria-label="Skip rating" title="Skip rating" data-icon="close"></button>
                 </div>
               </div>
-              <p class="small" id="price-rating-disclosure">Sharing a vote sends your vehicle type and fuel price per liter with the estimate. <a href="fuelroute-privacy.html#price-feedback">Details</a></p>
+              <p class="small" id="price-rating-disclosure">Shares car, gas price and estimate. <a href="fuelroute-privacy.html#price-feedback">Privacy</a></p>
               <div id="price-rating-direction" hidden>
-                <p class="small" id="price-rating-direction-title">How did the estimate compare with your actual fuel cost?</p>
+                <p class="small" id="price-rating-direction-title">Compared with what you paid:</p>
                 <div class="price-rating-actions" role="group" aria-labelledby="price-rating-direction-title">
-                  <button class="btn" type="button" data-price-direction="estimate_low">Estimate was too low</button>
-                  <button class="btn" type="button" data-price-direction="estimate_high">Estimate was too high</button>
+                  <button class="btn icon-text" type="button" data-price-direction="estimate_low" aria-label="Estimate was too low"><span data-icon="lower"></span>Too low</button>
+                  <button class="btn icon-text" type="button" data-price-direction="estimate_high" aria-label="Estimate was too high"><span data-icon="higher"></span>Too high</button>
                 </div>
               </div>
               <p class="small" id="price-rating-status" role="status"></p>
               <div class="price-rating-actions" id="price-rating-retry-actions" hidden>
-                <button class="btn" type="button" id="price-rating-retry">Retry vote</button>
-                <button class="text-btn" type="button" id="price-rating-cancel">Skip</button>
+                <button class="btn icon-text" type="button" id="price-rating-retry" aria-label="Retry vote"><span data-icon="refresh"></span>Retry</button>
+                <button class="icon-button" type="button" id="price-rating-cancel" aria-label="Skip rating" title="Skip rating" data-icon="close"></button>
               </div>
             </section>
-            <p class="small" id="estimate-caveats" hidden></p>
-            <p class="small" id="result-source" role="status"></p><p class="small" id="baseline-note" hidden></p><p class="small" id="traffic-impact" hidden></p><p class="small" id="feedback-confirmation" role="status" hidden></p>
-            <details class="route-table"><summary>Compare routes</summary><div id="route-choices" aria-label="Choose a route"></div></details>
+            <div class="field-heading" id="route-compare-heading">
+              <span data-icon="route"></span><button class="text-btn" type="button" id="toggle-route-choices" aria-expanded="false" aria-controls="route-compare-panel">Compare routes <span data-icon="plus"></span></button>
+              <button class="help-button" type="button" aria-label="Help with route comparison" aria-expanded="false" data-help="Compare time, fuel and cost. Tap a route to see it on the map and use its estimate."><span aria-hidden="true">?</span></button>
+            </div>
+            <div id="route-compare-panel" hidden>
+              <div class="route-columns" aria-hidden="true">
+                <span>Route</span><span class="icon-text"><span data-icon="clock"></span>Time</span>
+                <span class="icon-text"><span data-icon="fuel"></span>Fuel</span><span class="icon-text"><span data-icon="cost"></span>Cost</span>
+              </div>
+              <div id="route-choices" aria-label="Choose a route"></div>
+            </div>
             <div class="lower-actions">
-              <button class="btn" type="button" id="log">Share actual fuel used</button>
-              <button class="text-btn" type="button" id="toggle-toll" aria-expanded="false" aria-controls="toll-entry">Add toll amount</button>
+              <button class="btn icon-text" type="button" id="log"><span data-icon="fuel"></span>Log fuel used</button>
+              <button class="text-btn icon-text" type="button" id="toggle-toll" aria-expanded="false" aria-controls="toll-entry"><span data-icon="toll"></span><span id="toll-button-label">Add tolls</span></button>
               <p class="small" id="toll-total">Tolls excluded</p>
             </div>
-            <label id="toll-entry" hidden>Tolls in pesos<input type="number" id="toll" min="0" max="100000" step=".01"></label>
-            <details>
-              <summary>How fuel is estimated</summary>
-              <dl id="breakdown" class="breakdown"></dl><p id="estimate-notes" class="small"></p>
+            <label id="toll-entry" hidden>Tolls (₱)<input type="number" id="toll" min="0" max="100000" step=".01"></label>
+            <details class="section-disclosure">
+              <summary><span data-icon="chart"></span>Estimate details</summary>
+              <p class="small" id="baseline-note" hidden></p>
+              <p class="small" id="traffic-impact" hidden></p>
+              <ul id="estimate-notes" class="estimate-facts"></ul>
+              <dl id="breakdown" class="breakdown"></dl>
             </details>
           </section>
         </div>
@@ -811,14 +937,14 @@
     <div class="group">
       <label>Search make, model or year<input type="search" id="vehicle-search" placeholder="Try Innova or Vios" autocomplete="off"></label>
       <div id="vehicle-options" class="group"></div>
-      <p id="vehicle-no-results" class="small" hidden>Use Add my car for a model or year outside this catalog.</p>
+      <p id="vehicle-no-results" class="small" hidden>Car not listed? Tap Add my car.</p>
     </div>
     <details id="custom-car"><summary>Add my car</summary>
       <form id="custom-car-form" class="group">
         <label>Vehicle name<input id="custom-car-name" maxlength="65" required placeholder="Make, model and year"></label>
         <label>Fuel type<select id="custom-fuel"><option value="gasoline">Gasoline</option><option value="diesel">Diesel</option></select></label>
         <label>Vehicle type<select id="custom-body-style"><option value="other">Other or unsure</option><option value="sedan">Sedan</option><option value="hatchback">Hatchback</option><option value="mpv">MPV</option><option value="suv">SUV</option><option value="pickup">Pickup</option><option value="van">Van</option></select></label>
-        <label>Average fuel economy (km/L)<input id="custom-economy" type="number" min="1" max="100" step=".1" required placeholder="From your dashboard"></label>
+        <label>Average km per liter<input id="custom-economy" type="number" min="1" max="100" step=".1" required placeholder="From your dashboard"></label>
         <div class="split">
           <label>City km/L (optional)<input id="custom-city" type="number" min="1" max="100" step=".1"></label>
           <label>Highway km/L (optional)<input id="custom-highway" type="number" min="1" max="100" step=".1"></label>
@@ -831,7 +957,7 @@
     <form id="report-form" class="group">
       <div class="dialog-head"><h2 id="report-title">Report a problem</h2><button type="button" class="text-btn" data-close="report-dialog">Close</button></div>
       <label>What went wrong?<select id="report-category"><option value="location">Location search or pin</option><option value="route">Route or traffic</option><option value="price">Fuel price</option><option value="estimate">Fuel estimate</option><option value="display">Display or controls</option></select></label>
-      <p class="small">Shares the issue category, app version, and whether traffic was used.</p>
+      <p class="small">Shares what went wrong and whether the estimate used traffic. <a href="fuelroute-privacy.html#privacy">Privacy</a></p>
       <button class="btn primary" type="submit">Send report</button>
       <p class="small" id="report-status" role="status"></p>
     </form>
@@ -843,8 +969,8 @@
   <dialog id="data-dialog" aria-labelledby="data-title">
     <div class="dialog-head"><h2 id="data-title">Data settings</h2><button type="button" class="text-btn" data-close="data-dialog">Close</button></div>
     <div class="group">
-      <label class="check"><input type="checkbox" id="usage-consent">Share optional usage counts</label>
-      <p class="small" id="usage-unavailable" hidden>Usage counts are currently unavailable.</p>
+      <label class="check"><input type="checkbox" id="usage-consent">Share app usage stats</label>
+      <p class="small" id="usage-unavailable" hidden>Usage stats are unavailable.</p>
       <p class="small">Counts actions such as estimates and errors. See <a href="fuelroute-privacy.html#analytics">what gets sent</a>.</p>
       <div class="group" id="old-history-actions" hidden>
         <p>There are older trip records on this device.</p>
@@ -881,6 +1007,96 @@ function item(tag, content, className) {
   if (content !== undefined) node.textContent = content;
   if (className) node.className = className;
   return node;
+}
+
+function uiIcon(name) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(namespace,'svg');
+  const shape = document.createElementNS(namespace,'use');
+  icon.setAttribute('class','ui-icon');
+  icon.setAttribute('aria-hidden','true');
+  icon.setAttribute('fill','none');
+  icon.setAttribute('stroke','currentColor');
+  icon.setAttribute('stroke-width','1.7');
+  icon.setAttribute('stroke-linecap','round');
+  icon.setAttribute('stroke-linejoin','round');
+  shape.setAttribute('href','#ui-' + name);
+  icon.append(shape);
+  return icon;
+}
+
+function setDisclosure(button,open) {
+  $(button.getAttribute('aria-controls')).hidden = !open;
+  button.setAttribute('aria-expanded',String(open));
+}
+
+function initPlannerControls() {
+  document.querySelectorAll('[data-icon]').forEach(node => node.append(uiIcon(node.dataset.icon)));
+  for (const id of ['toggle-price-lookup','toggle-trip-settings','toggle-route-choices']) {
+    const button = $(id);
+    button.addEventListener('click',() => setDisclosure(button,button.getAttribute('aria-expanded') !== 'true'));
+  }
+  const tooltip = $('field-help');
+  let current;
+  let pinned = false;
+  function closeHelp() {
+    if (!current) return;
+    current.setAttribute('aria-expanded','false');
+    current.removeAttribute('aria-describedby');
+    current = null;
+    pinned = false;
+    tooltip.hidden = true;
+  }
+  function placeHelp() {
+    if (!current) return;
+    const anchor = current.getBoundingClientRect();
+    if (!anchor.width || anchor.bottom < 0 || anchor.top > innerHeight) {
+      closeHelp();
+      return;
+    }
+    tooltip.style.left = Math.max(12,Math.min(anchor.left,innerWidth - tooltip.offsetWidth - 12)) + 'px';
+    const below = anchor.bottom + 5;
+    tooltip.style.top = (below + tooltip.offsetHeight < innerHeight - 8
+      ? below : Math.max(8,anchor.top - tooltip.offsetHeight - 5)) + 'px';
+  }
+  function showHelp(button) {
+    if (current !== button) closeHelp();
+    current = button;
+    tooltip.textContent = button.dataset.help;
+    tooltip.hidden = false;
+    button.setAttribute('aria-expanded','true');
+    button.setAttribute('aria-describedby',tooltip.id);
+    placeHelp();
+  }
+  document.querySelectorAll('[data-help]').forEach(button => {
+    button.addEventListener('pointerenter',event => {
+      if (event.pointerType === 'mouse' && !pinned) showHelp(button);
+    });
+    button.addEventListener('pointerleave',() => {
+      if (current === button && !pinned && !button.matches(':focus-visible')) closeHelp();
+    });
+    button.addEventListener('focus',() => {
+      if (button.matches(':focus-visible')) showHelp(button);
+    });
+    button.addEventListener('blur',() => {
+      if (current === button) closeHelp();
+    });
+    button.addEventListener('click',() => {
+      if (current === button && pinned) closeHelp();
+      else {
+        showHelp(button);
+        pinned = true;
+      }
+    });
+  });
+  document.addEventListener('click',event => {
+    if (current && !current.contains(event.target)) closeHelp();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') closeHelp();
+  });
+  window.addEventListener('resize',placeHelp);
+  window.addEventListener('scroll',placeHelp,{capture:true,passive:true});
 }
 
 
@@ -1375,7 +1591,6 @@ async function getRoutes(points,departure,avoid) {
   if (points.some((point,i) => i > 0 && geoDistance(points[i-1],point) < 25)) {
     throw new Error('Choose consecutive locations at least 25 meters apart.');
   }
-  let trafficIssue = 'routing_provider_unavailable';
   try {
     const response = await fetch(apiOrigin + '/route',{
       method:'POST',
@@ -1387,9 +1602,6 @@ async function getRoutes(points,departure,avoid) {
     if (response.ok) {
       const routes = usableRoutes(data.routes?.map(normalizeTomTom));
       if (routes.length) return {routes,provider:'TomTom'};
-      trafficIssue = 'routing_no_results';
-    } else {
-      trafficIssue = data.reason || (response.status === 429 ? 'routing_budget_reached' : trafficIssue);
     }
   } catch {
     // Route planning can continue with baseline speeds.
@@ -1404,21 +1616,7 @@ async function getRoutes(points,departure,avoid) {
     throw new Error('Routing is temporarily unavailable. Your trip inputs are still here. Try calculating again in a moment.');
   }
   if (!routes.length) throw new Error('No drivable route found. Try different locations.');
-  return {routes,provider:'OSRM',trafficIssue};
-}
-
-function trafficFallbackNote(reason) {
-  const detail = {
-    routing_configuration:'Live traffic needs server setup.',
-    routing_key_rejected:'TomTom rejected the server API key.',
-    routing_access_denied:'TomTom denied access to routing.',
-    routing_budget_reached:'FuelRoute’s traffic request limit was reached.',
-    routing_rate_limited:'TomTom is limiting traffic requests.',
-    routing_request_rejected:'TomTom rejected the route request.',
-    routing_no_results:'TomTom returned no usable route.',
-    routing_storage_unavailable:'The traffic request service is temporarily unavailable.'
-  }[reason];
-  return [detail,'Time and fuel use baseline speeds. Check current delays before leaving.'].filter(Boolean).join(' ');
+  return {routes,provider:'OSRM'};
 }
 
 function usableRoutes(routes = []) {
@@ -1439,7 +1637,7 @@ function renderTrafficImpact(route) {
   const minutes = Math.round((route.time.at(-1) - route.freeflow) / 60);
   const liters = route.result.liters - route.freeflowFuel;
   const delta = (value,digits) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(digits);
-  output.textContent = delta(minutes,0) + ' min · ' + delta(liters,2) + ' L vs. estimated free-flow. Comparison uses modeled speeds.';
+  output.textContent = delta(minutes,0) + ' min · ' + delta(liters,2) + ' L compared with clear roads';
 }
 
 const terrainCache = new Map();
@@ -1510,9 +1708,7 @@ function validEconomy(value) {
 function applyVehicle(car) {
   chosenCar = car;
   $('vehicle').textContent = car.name;
-  $('vehicle-source').textContent = car.id === 'custom'
-    ? 'Your fuel economy • ' + car.combined + ' km/L'
-    : 'Built-in ' + (car.type === 'diesel' ? 'diesel' : 'gasoline') + ' profile';
+  $('vehicle-source').textContent = car.id === 'custom' ? car.combined + ' km/L' : '';
   const prices = car.type === 'diesel' ? ['DIESEL','DIESEL PLUS'] : ['RON 91','RON 95','RON 97','RON 100'];
   const previousGrade = $('fuel-grade').value;
   $('fuel-grade').replaceChildren(...prices.map(grade => {
@@ -1619,7 +1815,7 @@ function priceReference() {
 }
 
 function currentPriceSource() {
-  if (userPrice) return 'Your pump price';
+  if (userPrice) return 'Your price';
   const {rate,status} = priceReference();
   if (rate?.[2] == null) return '';
   const report = cachedFuelReport;
@@ -1634,28 +1830,26 @@ function renderFuelPrice() {
   source.hidden = !cachedFuelReport;
   if (cachedFuelReport) {
     source.href = cachedFuelReport.source;
-    source.textContent = reportDate(cachedFuelReport.from) + ' – ' + reportDate(cachedFuelReport.to);
+    source.textContent = (status === 'expired' ? 'Older DOE report · ' : 'DOE report · ') +
+      reportDate(cachedFuelReport.from) + ' – ' + reportDate(cachedFuelReport.to);
   }
   const value = rate?.[2];
   const description = rate
-    ? (value == null ? '' : 'Common price ' + php.format(value) + '/L. ') + 'Range ' + php.format(rate[0]) + '–' + php.format(rate[1]) + '/L.'
-    : area ? 'DOE has no price for this grade in this area. Enter your pump price.' : 'Choose a report area or enter your pump price.';
+    ? (value == null ? '' : 'Typical ' + php.format(value) + '/L · ') + php.format(rate[0]) + '–' + php.format(rate[1]) + '/L'
+    : area ? 'No price for this fuel in your area.' : '';
   $('doe-status').textContent = description;
   const useOlder = status === 'expired' && key === acceptedOlderPrice && value != null;
   const useReference = $('use-doe-price');
   useReference.hidden = value == null || status === 'upcoming' || (status === 'expired' ? useOlder && !userPrice : !userPrice);
-  useReference.textContent = status === 'expired' ? 'Use older DOE price' : 'Use DOE price';
-  const reportPeriod = cachedFuelReport ? source.textContent : '';
-  const note = status === 'expired'
-    ? (useOlder && !userPrice ? 'Using older DOE reference' : 'Older DOE report') + ' · ' + reportPeriod + '.'
-    : status === 'upcoming' ? 'Next DOE report starts ' + reportDate(cachedFuelReport.from) + '.'
-    : status === 'current' ? 'DOE report · ' + reportPeriod + '.' : 'DOE reference unavailable.';
-  $('pump-price-note').textContent = note + (userPrice && $('price').value ? ' Using your pump price.'
-    : !userPrice && value != null && status === 'current' ? ' Using the DOE reference.'
-    : useOlder && !userPrice ? '' : ' Enter today’s pump price.');
+  useReference.textContent = status === 'expired' ? 'Use older price' : 'Use price';
+  const note = userPrice ? '' : status === 'expired'
+    ? useOlder ? 'Using an older DOE price' : 'Older DOE prices available'
+    : status === 'current' && value != null ? 'Using the DOE price' : '';
+  $('pump-price-note').textContent = note;
+  $('pump-price-note').hidden = !note;
   if (userPrice) return;
   const next = status === 'current' || useOlder ? value ?? '' : '';
-  if ($('price').value !== String(next) && snapshot && !snapshot.demo && !locked) markStale();
+  if ($('price').value !== String(next) && snapshot && !locked) markStale();
   $('price').value = next;
 }
 
@@ -1695,17 +1889,17 @@ async function refreshFuelPrices(manual = false) {
   const button = $('refresh-prices');
   if (button.disabled) return;
   button.disabled = true;
-  if (manual) $('price-update').textContent = 'Checking for a newer DOE report…';
+  if (manual) $('price-update').textContent = 'Checking prices…';
   const previous = cachedFuelReport?.to;
   try {
     const response = await fetch(fuelFeedURL,{cache:manual ? 'reload' : 'default',signal:AbortSignal.timeout(6500)});
     if (!response.ok || !applyFuelReport(await response.json())) throw new Error();
     if (manual) $('price-update').textContent = previous === cachedFuelReport.to
-      ? 'No newer DOE report found.' : 'DOE report updated.';
+      ? 'No newer prices.' : 'Prices updated.';
   } catch {
     if (manual) $('price-update').textContent = cachedFuelReport
-      ? 'Couldn’t check for updates. The last verified report is still shown.'
-      : 'Couldn’t load a DOE report. Enter your pump price.';
+      ? 'Couldn’t refresh. Showing the last report.'
+      : 'Couldn’t load prices. Enter your gas price.';
   } finally {
     button.disabled = false;
   }
@@ -1761,6 +1955,7 @@ function initVehicleAndPrice() {
     $('departure').required = later;
   });
   $('trip-form').addEventListener('invalid',event => {
+    if ($('trip-settings').contains(event.target)) setDisclosure($('toggle-trip-settings'),true);
     for (let details = event.target.closest('details'); details; details = details.parentElement.closest('details')) details.open = true;
   },true);
 }
@@ -1853,6 +2048,7 @@ const placeSamples = [
 function switchMode(next) {
   if (next !== 'link' && linkRequest) cancelLinkImport();
   mode = next;
+  $('maps-link').disabled = mode !== 'link';
   $('from-link').hidden = mode !== 'link';
   $('from-manual').hidden = mode !== 'manual';
   document.querySelectorAll('[data-mode]').forEach(button => {
@@ -1984,7 +2180,7 @@ async function importLink() {
       linkRequest = request;
       const timeout = setTimeout(() => request.abort(),8500);
       button.disabled = true;
-      linkStatus('Opening Google Maps link…');
+      linkStatus('Opening link…');
       try {
         const response = await fetch(mapsLinkResolver,{
           method:'POST',
@@ -2013,7 +2209,7 @@ async function importLink() {
     if (result.place) {
       pendingPin = result.place;
       $('pin-slot').hidden = false;
-      linkStatus('Choose whether to use this place as your origin or destination.');
+      linkStatus('Where does this stop go?');
       return false;
     }
     if (result.stops.length > 10) throw new Error('Use no more than eight intermediate stops.');
@@ -2023,10 +2219,10 @@ async function importLink() {
     setPin('destination',result.stops.at(-1));
     linkStatus('');
     switchMode('manual');
-    setStatus(stopFields.length ? 'Imported the trip and ' + stopFields.length + (stopFields.length === 1 ? ' stop.' : ' stops.') : 'Imported your origin and destination.');
+    setStatus(stopFields.length ? 'Trip added with ' + stopFields.length + (stopFields.length === 1 ? ' stop.' : ' stops.') : 'Trip added.');
     fitMap();
     const unpinned = fields.find(field => !pins[field]?.point);
-    if (unpinned) $(unpinned).focus();
+    $(unpinned || 'origin').focus({preventScroll:true});
     return true;
   } catch (error) {
     if (shortHref) {
@@ -2086,16 +2282,17 @@ function refreshToll() {
 
 function render() {
   if (!snapshot) return;
-  const {routes,config,source,from,to,via,departure,time,demo:sample} = snapshot;
+  const {routes,config,source,from,to,via,departure,time} = snapshot;
   $('results').hidden = false;
   const sourceLabel = estimateStale ? 'Previous estimate' : source;
   $('result-source').textContent = sourceLabel + (!estimateStale && snapshot.warning ? ' · ' + snapshot.warning : '');
   if (!estimateStale) {
     $('map-context').textContent = source;
-    $('map-foot').textContent = sample ? 'Simulated timing and fuel use · SM City Bicutan to One Ayala'
-      : from + ' to ' + to + (via ? ' via ' + via : '') + ' · Retrieved ' + local.format(time) + ' PHT';
+    $('map-foot').textContent = from + ' → ' + to + (via ? ' via ' + via : '');
   }
   $('map-legend').hidden = estimateStale || !mapReady || routes.length < 2;
+  $('route-compare-heading').hidden = routes.length < 2;
+  if (routes.length < 2) setDisclosure($('toggle-route-choices'),false);
   const fastest = Math.min(...routes.map(route => route.time.at(-1)));
   const lowest = Math.min(...routes.map(route => route.result.liters));
   $('route-choices').replaceChildren(...routes.map((route,index) => {
@@ -2104,10 +2301,10 @@ function render() {
     button.id = 'pick-' + index;
     button.setAttribute('aria-pressed',String(index === selected));
     const name = item('span','Route ' + (index + 1),'route-name');
-    const tags = [];
-    if (routes.length > 1 && route.time.at(-1) === fastest) tags.push('Fastest');
-    if (routes.length > 1 && route.result.liters === lowest) tags.push('Lowest fuel use');
-    if (tags.length) name.append(item('small',tags.join(' · ')));
+    const tags = item('small',undefined,'route-tags');
+    if (route.time.at(-1) === fastest) tags.append(item('span','Fastest'));
+    if (route.result.liters === lowest) tags.append(item('span','Least fuel'));
+    if (tags.childElementCount) name.append(tags);
     const fuel = route.result.liters;
     button.append(name,item('span',formatMinutes(route.time.at(-1))),item('span',fuel.toFixed(2) + ' L'),
       item('span',php.format(fuel * config.price),'route-cost'));
@@ -2125,21 +2322,21 @@ function render() {
   const km = route.distance.at(-1) / 1000;
   selectedSummaryFuelCost = fuel * config.price;
   $('fuel-cost').textContent = php.format(selectedSummaryFuelCost);
-  $('estimate-price').textContent = php.format(config.price) + '/L · ' + (sample ? 'Example pump price' : config.priceSource);
+  const priceLabel = {manual:'Your price',doe:'DOE price','older-doe':'Older DOE price'}[config.priceKind];
+  $('estimate-price').textContent = php.format(config.price) + '/L · ' + priceLabel;
   renderPriceRating();
   const caveats = [];
-  if (!route.terrain && !sample) caveats.push('Flat terrain assumed');
-  if (route.ferry) caveats.push('Ferry segment included. Fuel assumes road travel throughout');
-  if (snapshot.provider === 'OSRM' && snapshot.scheduled) caveats.push('Departure time shifts arrival only');
+  if (route.ferry) caveats.push('Ferry on route. Fuel is estimated as if driving.');
+  if (!route.terrain) caveats.push('Flat terrain assumed');
+  if (snapshot.provider === 'OSRM' && snapshot.scheduled) caveats.push('Time of day doesn’t change this estimate');
   $('estimate-caveats').textContent = caveats.join(' · ');
   $('estimate-caveats').hidden = !caveats.length;
   $('fuel-needed').textContent = fuel.toFixed(2);
   $('drive-time').textContent = formatMinutes(route.time.at(-1));
-  $('drive-time-label').textContent = snapshot.provider === 'OSRM' ? 'Baseline drive time' : 'Drive time';
   $('distance').textContent = km.toFixed(1);
   $('toll').value = route.tollValue ?? '';
   refreshToll();
-  $('log').hidden = Boolean(!feedbackFeatures.pilot || snapshot.shared || sample || route.ferry || estimateStale || departure > new Date());
+  $('log').hidden = Boolean(!feedbackFeatures.pilot || snapshot.shared || route.ferry || estimateStale || departure > new Date());
   $('breakdown').replaceChildren(...Object.entries(route.result.breakdown).flatMap(([key,value]) =>
     [item('dt',labels[key]),item('dd',value.toFixed(3) + ' L')]));
   renderTrafficImpact(route);
@@ -2147,16 +2344,16 @@ function render() {
   const notes = [
     'Arrives ' + local.format(arrive) + ' PHT',
     (km/fuel).toFixed(1) + ' km/L',
-    route.terrain ? 'Terrain sampled' : 'Flat terrain assumed',
-    route.detailed ? 'Segment timing' : 'Timing apportioned by distance',
-    Math.round(route.result.idleSeconds / 60) + ' min estimated stationary time'
+    route.terrain ? 'Hills included' : 'Flat terrain assumed',
+    Math.round(route.result.idleSeconds / 60) + ' min stopped',
+    'Updated ' + local.format(time) + ' PHT'
   ];
   if (route.toll) notes.push('Toll road');
-  if (route.ferry) notes.push('Ferry present. Fuel assumes road travel throughout.');
-  if (Number.isFinite(route.freeflow)) notes.push('Free-flow ' + formatMinutes(route.freeflow));
-  if (Number.isFinite(route.historical)) notes.push('Historical ' + formatMinutes(route.historical));
-  if (source.startsWith('Live') && route.liveDelay > 0) notes.push('Live delay ' + formatMinutes(route.liveDelay));
-  $('estimate-notes').textContent = notes.join(' · ');
+  if (Number.isFinite(route.freeflow)) notes.push(formatMinutes(route.freeflow) + ' with clear roads');
+  if (Number.isFinite(route.historical)) notes.push(formatMinutes(route.historical) + ' with usual traffic');
+  if (source === 'Live traffic' && route.liveDelay > 0) notes.push(formatMinutes(route.liveDelay) + ' traffic delay');
+  if (config.priceKind !== 'manual') notes.push(config.priceSource);
+  $('estimate-notes').replaceChildren(...notes.map(note => item('li',note)));
   renderMapRoutes();
 }
 
@@ -2167,7 +2364,7 @@ async function calculateTrip(event) {
   const scheduled = $('departure-mode').value === 'later';
   const departure = scheduled ? new Date($('departure').value + ':00+08:00') : new Date();
   if (!Number.isFinite(departure.getTime()) || scheduled && departure <= new Date()) {
-    setStatus('Choose a future departure in Philippine time.',true);
+    setStatus('Choose a future time.',true);
     $('departure').focus();
     return;
   }
@@ -2208,18 +2405,18 @@ async function calculateTrip(event) {
     const config = inputs();
     if (!(config.price > 0) || !$('price').validity.valid) {
       $('price').focus();
-      throw new Error('Enter your pump price or select an available DOE reference.');
+      throw new Error('Enter a gas price or tap + to look one up.');
     }
     const from = chosen[0].name;
     const to = chosen.at(-1).name;
     const via = chosen.slice(1,-1).map(stop => stop.name).join(' · ');
     const avoid = $('avoid').checked;
-    const {routes,provider,trafficIssue} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
+    const {routes,provider} = await getRoutes(chosen.map(stop => stop.point),scheduled ? departure.toISOString() : 'now',avoid);
     const traffic = provider === 'TomTom';
-    const source = traffic ? scheduled ? 'Scheduled forecast · TomTom' : 'Live traffic-informed · TomTom' : 'Baseline · traffic unavailable';
+    const source = traffic ? scheduled ? 'Traffic forecast' : 'Live traffic' : 'Traffic unavailable';
     const time = new Date();
     const groups = routes.map(resample);
-    setStatus('Sampling terrain and estimating fuel…');
+    setStatus('Estimating fuel…');
     const slopes = await terrain(groups);
     if (revision !== inputRevision || config.price !== Number($('price').value) ||
         config.priceSource !== currentPriceSource()) throw new Error('Trip inputs changed. Calculate again.');
@@ -2236,12 +2433,12 @@ async function calculateTrip(event) {
     snapshot = {routes,config,source,provider,from,to,via,departure,time,scheduled,stops:chosen,
       rating:{}, warning:!traffic && avoid ? 'Toll avoidance could not be verified.' : ''};
     $('baseline-note').hidden = traffic;
-    $('baseline-note').textContent = traffic ? '' : trafficFallbackNote(trafficIssue);
+    $('baseline-note').textContent = traffic ? '' : 'Time and fuel use typical road speeds.';
     render();
     if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
     fitMap();
     const warning = !traffic && avoid ? 'Toll avoidance could not be verified.' : '';
-    setStatus(warning || (!traffic && scheduled ? 'Baseline speeds. Departure time changes the arrival clock.' : ''));
+    setStatus(warning);
     trackUsage(traffic ? 'traffic_calculated' : 'baseline_calculated');
     $('result-title').focus({preventScroll:true});
   } catch (error) {
@@ -2278,6 +2475,11 @@ document.querySelectorAll('[data-pin-slot]').forEach(button => button.addEventLi
   setStatus(field === 'origin' ? 'Added the shared place as your origin.' : 'Added the shared place as your destination.');
 }));
 $('import-link').addEventListener('click',importLink);
+$('maps-link').addEventListener('keydown',event => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  importLink();
+});
 $('maps-link').addEventListener('input',() => {
   cancelLinkImport();
   pendingPin = null;
@@ -2286,21 +2488,11 @@ $('maps-link').addEventListener('input',() => {
 });
 $('trip-form').addEventListener('input',markStale);
 $('trip-form').addEventListener('submit',calculateTrip);
-$('example').addEventListener('click',() => {
-  if (locked) return;
-  estimateStale = false;
-  $('baseline-note').hidden = true;
-  demo();
-  if (matchMedia('(max-width: 760px)').matches) collapsePanel(true);
-  fitMap();
-  setStatus('Example uses ₱85/L and illustrative routing.');
-  $('result-title').focus();
-});
 $('toggle-toll').addEventListener('click',() => {
   const entry = $('toll-entry');
   entry.hidden = !entry.hidden;
   $('toggle-toll').setAttribute('aria-expanded',String(!entry.hidden));
-  $('toggle-toll').textContent = entry.hidden ? 'Add toll amount' : 'Hide toll entry';
+  $('toll-button-label').textContent = entry.hidden ? 'Add tolls' : 'Hide tolls';
   if (!entry.hidden) $('toll').focus();
 });
 $('toll').addEventListener('input',() => {
@@ -2309,7 +2501,7 @@ $('toll').addEventListener('input',() => {
   refreshToll();
 });
 $('log').addEventListener('click',() => {
-  if (!feedbackFeatures.pilot || !snapshot || estimateStale || snapshot.demo) return;
+  if (!feedbackFeatures.pilot || !snapshot || estimateStale) return;
   const {config,from,to,departure,provider} = snapshot;
   const route = snapshot.routes[selected];
   if (route.ferry || departure > new Date()) return;
@@ -2811,26 +3003,6 @@ document.querySelectorAll('[data-map]').forEach(button => button.addEventListene
 }));
 
 
-function demo() {
-  const routes = [
-    [[14.48748,121.04306],[14.496,121.043],[14.509,121.039],[14.528,121.025],[14.541,121.023],[14.54909,121.02788]],
-    [[14.48748,121.04306],[14.496,121.052],[14.512,121.050],[14.529,121.044],[14.541,121.036],[14.54909,121.02788]]
-  ].map((path,i) => {
-    const distance=sumLine(path.slice(1).map((p,j)=>geoDistance(path[j],p)));
-    const time=i ? [0,240,620,1060,1470,1850] : [0,230,490,890,1200,1450];
-    const route={path,distance,time,detailed:true,terrain:true};
-    const points=resample(route);
-    route.result=model(segmentize(points,points.map((p,j)=>8+j*.18+4*Math.sin(j/8))),PROFILES.diesel,
-      {load:75,ac:1,urban:30,stopRate:15,dwell:20});
-    return route;
-  });
-  selected=0;
-  snapshot={routes,source:'Simulated example',departure:new Date(),demo:true,
-    config:{profile:'simulation',price:85}, stops:[{name:'SM City Bicutan',point:[14.48748,121.04306]},{name:'One Ayala',point:[14.54909,121.02788]}]};
-  render();
-}
-
-
 const modelVersion = 'map-planner-2';
 const feedbackFeatures = {pilot:false,usage:false,priceFeedback:false};
 let pendingReport, pendingMeasurement;
@@ -3024,6 +3196,7 @@ function initFeedback() {
 
 
 initVehicleAndPrice();
+initPlannerControls();
 initPlaceInteraction();
 initFeedback();
 document.addEventListener('DOMContentLoaded',loadMap);
