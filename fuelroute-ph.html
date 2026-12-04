@@ -136,7 +136,6 @@
     .price-field span { grid-column: 2; grid-row: 1; align-self: center; padding-right: 10px; color: var(--quiet); pointer-events: none; font-size: .8125rem; }
     .small { color: var(--quiet); font-size: .8125rem; }
     .inline-note { margin-top: 3px; }
-    .fields-divider { margin-block: 17px; border: 0; border-top: 1px solid var(--rule); }
     .form .primary { width: 100%; margin-top: 16px; }
     .form-status:empty { display: none; }
     .form-status { margin-top: 9px; font-size: .875rem; }
@@ -236,7 +235,6 @@
       .form-heading { margin-bottom: 4px; }
       .mode { margin-bottom: 12px; }
       .group { gap: 10px; }
-      .fields-divider { margin-block: 12px; }
       .form .primary { margin-top: 12px; }
       .map-frame { height: 286px; }
       .map-head, .map-foot { padding-inline: 12px; }
@@ -384,38 +382,34 @@
     #planner .map-foot { position: absolute; left: calc(var(--panel) + 32px); right: 16px; bottom: 9px; width: fit-content; max-width: min(660px, calc(100% - var(--panel) - 48px)); z-index: 502; min-height: 0; padding: 4px 9px; border-radius: 6px; background:var(--surface); }
     #planner .map-foot:empty { display: none; }
     #planner #trip-panel { position: absolute; left: 16px; top: 16px; bottom: auto; z-index: 503; width: var(--panel); max-height: calc(100% - 32px); display: flex; flex-direction: column; overflow: hidden; border:1px solid var(--rule); border-radius: 18px; background:var(--surface); box-shadow:var(--shadow); }
-    #planner .form { overflow: auto; overscroll-behavior: contain; padding: 0 20px 14px; }
-    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px 20px; }
+    #planner { --panel-inset:16px; --control-gap:8px; }
+    #planner .form { display:grid; gap:var(--control-gap); overflow:auto; overscroll-behavior:contain; padding:0 var(--panel-inset); }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:var(--control-gap); padding:12px var(--panel-inset) var(--control-gap); }
     .panel-head h1 { font-size: clamp(1.65rem, 2vw, 2rem); letter-spacing: -.05em; line-height: 1.1; }
     #toggle-panel { padding-inline: 10px; }
-    .panel-actions { position: sticky; bottom: -14px; margin: 8px -2px 0; padding: 7px 2px 12px; background:var(--surface); z-index: 2; }
+    .panel-actions { position:sticky; bottom:0; padding:4px 0 12px; background:var(--surface); z-index:2; }
     #planner .panel-actions .primary { margin-top: 0; }
     #planner .form-status { margin-top: 5px; }
-    .mode { margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 10px; background:var(--wash); padding: 3px; }
+    .mode { margin:0; border:1px solid var(--rule); border-radius:10px; background:var(--wash); padding:3px; }
     .mode button { border-radius: 7px; min-height: 44px; border: 1px solid transparent; }
     .mode button[aria-pressed="true"] { background:var(--active); border-color:var(--input-rule); color:var(--ink); }
-    #planner .group { gap: 9px; }
+    #planner :is(.group,.split) { gap:var(--control-gap); }
     #planner .search-wrapper > label { display: flex; align-items: center; gap: 7px; }
     .field-letter { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background:var(--active); color:var(--ink); font-size: .8rem; }
     .suggestions { max-height: min(220px, 39dvh); overflow: auto; background:var(--wash); }
     .suggestions li:is(:active,:hover,[aria-selected="true"]) { background:var(--active); color:var(--ink); }
     .search-note { font-size: .8rem; min-height: 0; }
-    .pump-price { margin-top: 12px; }
-    .pricing { margin-top:6px; padding-inline:10px; border:1px solid var(--rule); border-radius:10px; background:var(--wash); }
-    .pricing[open] { padding-bottom:8px; }
+    .pricing { margin-top:var(--control-gap); padding:var(--control-gap); border-radius:10px; background:var(--wash); }
     .pricing .small { overflow-wrap: anywhere; }
     #price-source { display: inline-block; margin-top: 3px; font-size: .78rem; }
-    .trip-settings { margin-top: 9px; }
     .advanced-fields { padding-bottom: 7px; }
-    .vehicle-head { margin-top: 2px; }
     .vehicle-head small { display: block; margin-top: 4px; }
-    .vehicle-head > button { width: 100%; text-align: left; min-height: 44px; }
     .vehicle-pick { display: grid; text-align: left; background: var(--wash); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 11px; }
     .vehicle-pick:hover { background:var(--active); }
     #vehicle-options { max-height: 26dvh; overflow: auto; }
-    #planner #results { position: absolute; z-index: 502; top: 17px; right: 77px; width: min(392px, calc(100% - var(--panel) - 112px)); max-height: calc(100% - 85px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; border:1px solid var(--rule); border-radius: 18px; background:var(--surface); box-shadow:var(--shadow); }
+    #planner #results { position:absolute; z-index:502; top:16px; right:77px; width:min(392px, calc(100% - var(--panel) - 112px)); max-height:calc(100% - 85px); display:grid; gap:var(--control-gap); overflow:auto; overscroll-behavior:contain; padding:var(--panel-inset); border:1px solid var(--rule); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); }
     #planner #result-title { font-size: 1.12rem; }
-    .summary { margin: 9px 0 7px; padding:0; gap:4px; grid-template-columns:repeat(2,minmax(0,1fr)); background:none; }
+    .summary { margin:0; padding:0; gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)); background:none; }
     .summary > div, .summary > div:first-child { padding:7px 10px; border:0; border-radius:9px; background:var(--wash); }
     .summary > div:first-child { background:var(--accent); color:var(--on-accent); }
     .summary > div:first-child dt { color:var(--on-accent); }
@@ -423,7 +417,6 @@
     #planner .route-button { grid-template-columns: minmax(0,1fr) 61px 54px 78px; gap: 4px; padding-inline: 5px; font-size: .8rem; }
     .route-button:hover { background:var(--wash); }
     .route-button[aria-pressed="true"] { background:var(--active); color:var(--ink); box-shadow:inset 3px 0 var(--route-active); }
-    #planner .lower-actions { margin-top: 4px; gap: 5px; }
     .view-history #workspace { width: min(1100px, calc(100% - 38px)); margin-inline: auto; padding-block: 30px; }
     dialog { max-height: 91dvh; }
     #vehicle-options { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -435,12 +428,10 @@
       .topbar .site-nav { gap:4px; }
       .topbar .header-control { padding:0; width:44px; }
       .topbar .control-label { display:none; }
-      #planner { height: calc(100dvh - 56px); min-height: 400px; }
+      #planner { --panel-inset:12px; height:calc(100dvh - 56px); min-height:400px; }
       #planner #trip-panel { top: auto; left: 9px; right: 9px; bottom: 9px; width: auto; max-height: 60%; border-radius: 17px; }
-      .panel-head { padding: 5px 12px 3px 13px; }
+      .panel-head { padding-top:8px; }
       .panel-head h1 { font-size: 1.35rem; }
-      #planner .form { padding: 0 13px 10px; }
-      .panel-actions { bottom: -10px; padding-bottom: 9px; }
       #planner .map-tools { top: 8px; right: 8px; }
       #map .maplibregl-ctrl-bottom-right { top:0; bottom:auto; left:0; right:auto; max-width:calc(100% - 62px); }
       #map .maplibregl-ctrl-attrib { margin:0; }
@@ -448,7 +439,7 @@
       #planner .map-legend { top: 30px; left: 9px; bottom: auto; }
       #planner .map-foot { top: 29px; bottom: auto; left: 9px; right: 59px; max-width: calc(100% - 69px); font-size: .74rem; }
       #planner .map-legend:not([hidden]) + .map-foot { top: 62px; }
-      #planner #results { top:auto; left:9px; right:9px; bottom:70px; width:auto; max-height:54%; padding:11px 12px; }
+      #planner #results { top:auto; left:9px; right:9px; bottom:70px; width:auto; max-height:54%; }
       #planner:not(.panel-collapsed) #results { display: none; }
       #planner #results .summary dd { font-size:clamp(1.12rem, 5vw, 1.35rem); }
       #planner #results .summary dt { font-size:.76rem; }
@@ -520,7 +511,7 @@
     }
     :is(header,footer,.surface,#planner #trip-panel,#planner #results,#planner .map-tools,dialog,
       .btn,.text-btn,.topbar .header-control,.mode,.mode button,input,select,details,
-      .summary > div,.route-button,.map-tools button,.map-tools button + button,.fields-divider) {
+      .summary > div,.route-button,.map-tools button,.map-tools button + button) {
       border:0; outline:0;
     }
     :is(button,a,input,select,summary,[tabindex]):focus-visible {
@@ -537,7 +528,6 @@
     .theme-icon::after { background:var(--header-control); }
     .header-control:is(:hover,:focus-visible) .theme-icon::after { background:var(--active); }
     [data-theme="dark"] .theme-icon::after { background:var(--header-control); }
-    .fields-divider { height:0; margin-block:12px; }
     .mode { gap:4px; background:var(--wash); }
     .mode button[aria-pressed="true"] { background:var(--active); color:var(--blue); }
     select, input:not([type="checkbox"]) { border:0; }
@@ -568,13 +558,13 @@
       .topbar .header-control, .topbar #report { padding-inline:0; }
       #planner .panel-head h1 { font-size:1.4rem; }
     }
-    .price-rating { margin:8px 0; padding:8px 10px; border-radius:10px; background:var(--wash); }
-    .price-rating-line, .price-rating-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
-    .price-rating-line { justify-content:space-between; }
-    .price-rating-actions button { min-height:36px; padding:4px 9px; }
+    .price-rating { display:grid; gap:6px; padding:10px; border-radius:10px; background:var(--wash); }
+    .price-rating-actions, .price-rating-line { align-items:center; flex-wrap:wrap; gap:6px; }
+    .price-rating-actions { display:flex; }
+    .price-rating-line { display:none; }
+    .price-rating-line:has(> :not([hidden])) { display:flex; justify-content:space-between; }
+    .price-rating-actions button { padding:4px 9px; }
     .price-rating-actions button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); color:var(--blue); }
-    .price-rating .small { margin:3px 0; }
-    @media (pointer:coarse) { .price-rating-actions button { min-height:44px; } }
     @media (prefers-reduced-motion:no-preference) {
       .price-rating:not([hidden]) { animation:price-rating-in .2s ease-out both; }
       @keyframes price-rating-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
@@ -607,7 +597,9 @@
     .icon-button:disabled { opacity:.55; cursor:not-allowed; }
     :is(.icon-button,.info-icon,.symbol-toggle) .ui-icon { width:18px; height:18px; color:currentColor; }
     .info-icon, .symbol-toggle { color:var(--blue); }
-    .icon-field { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px; }
+    .icon-field, .input-action { display:grid; align-items:center; gap:var(--control-gap); }
+    .icon-field { grid-template-columns:44px minmax(0,1fr); }
+    .icon-field > :first-child { justify-self:center; }
     .field-label { display:block; margin:0 0 4px; font-size:.8rem; font-weight:650; color:var(--quiet); }
     .action-label { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
     .icon-button.action-label, .symbol-toggle.action-label { width:auto; padding:0 10px; font-size:.8rem; font-weight:650; }
@@ -618,25 +610,24 @@
     #planner .mode .ui-icon { color:currentColor; }
     #calculate .ui-icon { width:22px; height:22px; color:currentColor; }
     .field-help { position:fixed; z-index:900; width:max-content; max-width:min(250px,calc(100vw - 24px)); padding:9px 11px; border-radius:10px; color:var(--ink); background:var(--surface); box-shadow:var(--shadow); font-size:.82rem; }
-    .input-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; }
-    .input-action.price-row { grid-template-columns:auto minmax(0,1fr); }
+    .input-action { grid-template-columns:minmax(0,1fr) 44px; }
+    .input-action.price-row { grid-template-columns:44px minmax(0,1fr); }
+    :is(.pump-price > .field-label, #pump-price-note, #vehicle-source, #time-field) { margin-inline-start:calc(44px + var(--control-gap)); }
+    #time-field input { margin-top:0; }
     .input-action > input, .price-row input { min-width:0; }
     .price-row .icon-button[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
-    #price-lookup-panel { padding:8px; border:0; }
-    .price-lookup-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; }
-    .price-lookup-footer > a { flex:1; }
-    #price-lookup-panel .group { gap:4px; }
-    #price-lookup-panel :is(.small,label) { margin:0; }
-    #price-lookup-panel .split { gap:6px; }
-    #price-lookup-panel :is(#refresh-prices,#use-doe-price) { width:34px; }
+    .price-lookup-footer { display:flex; align-items:center; flex-wrap:wrap; gap:var(--control-gap); }
+    .price-lookup-footer > a { flex:1 1 130px; margin:0; }
+    #refresh-prices { margin-inline-start:auto; }
     #doe-status:empty, #price-update:empty, #price-rating-status:empty { display:none; }
     .vehicle-head #vehicle { margin:0; text-align:left; }
     #vehicle-source:empty { display:none; }
-    .section-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    #toggle-trip-settings { justify-self:start; }
+    .section-tools { display:flex; align-items:center; flex-wrap:wrap; gap:var(--control-gap); }
     #results .summary dt { display:flex; align-items:center; gap:5px; transform:none; }
     #results .summary dt .ui-icon { width:14px; height:14px; color:currentColor; }
     #results .summary dd { margin:0; }
-    .result-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:3px 0; }
+    .result-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px var(--control-gap); }
     .result-meta .small { margin:0; transform:none; font-size:.76rem; }
     #result-source { padding:2px 6px; border-radius:6px; background:var(--wash); }
     .route-columns, #planner .route-button { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.62fr) minmax(0,1fr); gap:5px; align-items:center; padding-inline:7px; }
@@ -648,14 +639,14 @@
     #planner .route-button .route-name { display:flex; align-items:center; gap:4px; min-width:0; }
     .route-tags { display:flex; flex-wrap:wrap; gap:2px; color:inherit; }
     .route-tags .ui-icon { width:13px; height:13px; color:inherit; }
-    #results .lower-actions { margin-block:8px; }
+    #results .lower-actions { margin:0; }
+    #toll-total { flex:1 0 auto; transform:none; }
     #results .estimate-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; padding:0; list-style:none; }
     #results .estimate-facts li { font-size:.76rem; color:var(--quiet); }
     #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button, #price-rating-direction .icon-button { background:var(--surface); }
     #price-rating-votes .icon-button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); }
-    .price-rating-line { gap:2px 6px; }
     #price-rating-title { font-size:.84rem; }
-    #price-rating-direction { margin-top:5px; }
+    #price-rating-direction .price-rating-actions { display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; }
     @supports (-webkit-touch-callout:none) {
       @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
     }
@@ -742,7 +733,7 @@
           <div id="from-manual" class="group">
             <div class="search-wrapper">
               <div class="icon-field">
-                <label for="origin" class="field-letter" data-tip="Starting point">A<span class="sr-only"> Origin</span></label>
+                <label for="origin" class="field-letter">A<span class="sr-only"> Origin</span></label>
                 <input id="origin" aria-label="Origin" type="text" maxlength="160" placeholder="Starting point" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options">
               </div>
               <ul id="origin-options" class="suggestions" role="listbox" aria-label="Origin suggestions" hidden></ul>
@@ -750,7 +741,7 @@
             </div>
             <div class="search-wrapper">
               <div class="icon-field">
-                <label for="destination" class="field-letter" data-tip="Destination">B<span class="sr-only"> Destination</span></label>
+                <label for="destination" class="field-letter">B<span class="sr-only"> Destination</span></label>
                 <input id="destination" aria-label="Destination" type="text" maxlength="160" placeholder="Destination" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options">
               </div>
               <ul id="destination-options" class="suggestions" role="listbox" aria-label="Destination suggestions" hidden></ul>
@@ -788,10 +779,9 @@
               </div>
             </div>
           </div>
-          <hr class="fields-divider">
-          <button class="icon-button action-label" id="toggle-trip-settings" type="button" aria-expanded="false" aria-controls="trip-settings"><span data-icon="options"></span>Trip options</button>
-          <div class="trip-settings" id="trip-settings" hidden>
-            <div class="group">
+          <div class="group">
+            <button class="icon-button action-label" id="toggle-trip-settings" type="button" aria-expanded="false" aria-controls="trip-settings"><span data-icon="options"></span>Trip options</button>
+            <div class="group" id="trip-settings" hidden>
               <div class="split">
                 <div><label class="field-label" for="passengers" data-tip="People, including the driver">People</label><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
                 <div><label class="field-label" for="luggage">Bags</label><select id="luggage" aria-label="Luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></div>
