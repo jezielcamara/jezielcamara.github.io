@@ -608,14 +608,18 @@
     :is(.icon-button,.info-icon,.symbol-toggle) .ui-icon { width:18px; height:18px; color:currentColor; }
     .info-icon, .symbol-toggle { color:var(--blue); }
     .icon-field { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px; }
+    .field-label { display:block; margin:0 0 4px; font-size:.8rem; font-weight:650; color:var(--quiet); }
+    .action-label { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    .icon-button.action-label, .symbol-toggle.action-label { width:auto; padding:0 10px; font-size:.8rem; font-weight:650; }
     .symbol-toggle { position:relative; }
-    .symbol-toggle:has(input:checked)::after { content:""; position:absolute; top:6px; right:7px; width:5px; height:5px; border-radius:50%; background:currentColor; }
-    #planner .mode button { display:grid; place-items:center; }
+    .symbol-toggle.action-label { padding-right:16px; color:var(--ink); }
+    .symbol-toggle:has(input:checked)::after { content:""; position:absolute; top:6px; right:6px; width:5px; height:5px; border-radius:50%; background:var(--blue); }
+    #planner .mode button { display:flex; align-items:center; justify-content:center; gap:6px; }
     #planner .mode .ui-icon { color:currentColor; }
     #calculate .ui-icon { width:22px; height:22px; color:currentColor; }
     .field-help { position:fixed; z-index:900; width:max-content; max-width:min(250px,calc(100vw - 24px)); padding:9px 11px; border-radius:10px; color:var(--ink); background:var(--surface); box-shadow:var(--shadow); font-size:.82rem; }
     .input-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; }
-    .input-action.price-row { grid-template-columns:auto auto minmax(0,1fr); }
+    .input-action.price-row { grid-template-columns:auto minmax(0,1fr); }
     .input-action > input, .price-row input { min-width:0; }
     .price-row .icon-button[aria-expanded="true"] .ui-icon { transform:rotate(45deg); }
     #price-lookup-panel { padding:8px; border:0; }
@@ -624,16 +628,13 @@
     #price-lookup-panel .group { gap:4px; }
     #price-lookup-panel :is(.small,label) { margin:0; }
     #price-lookup-panel .split { gap:6px; }
-    #price-lookup-panel .icon-field { gap:3px; }
-    #price-lookup-panel :is(.info-icon,#refresh-prices,#use-doe-price) { width:34px; }
+    #price-lookup-panel :is(#refresh-prices,#use-doe-price) { width:34px; }
     #doe-status:empty, #price-update:empty, #price-rating-status:empty { display:none; }
     .vehicle-head #vehicle { margin:0; text-align:left; }
     #vehicle-source:empty { display:none; }
     .section-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
-    #results .summary > div { display:flex; align-items:center; gap:6px; }
-    #results .summary dt { transform:none; }
-    .metric-icon { width:28px; height:28px; background:transparent; color:inherit; }
-    .metric-icon .ui-icon { width:15px; height:15px; }
+    #results .summary dt { display:flex; align-items:center; gap:5px; transform:none; }
+    #results .summary dt .ui-icon { width:14px; height:14px; color:currentColor; }
     #results .summary dd { margin:0; }
     .result-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:3px 0; }
     .result-meta .small { margin:0; transform:none; font-size:.76rem; }
@@ -653,6 +654,7 @@
     #price-rating-votes .icon-button, #price-rating-retry-actions .icon-button, #price-rating-direction .icon-button { background:var(--surface); }
     #price-rating-votes .icon-button:is(:hover,:focus-visible,[aria-expanded="true"]) { background:var(--active); }
     .price-rating-line { gap:2px 6px; }
+    #price-rating-title { font-size:.84rem; }
     #price-rating-direction { margin-top:5px; }
     @supports (-webkit-touch-callout:none) {
       @media (max-width:760px) { input:not([type="checkbox"]),select { font-size:16px; } }
@@ -690,6 +692,7 @@
       <symbol id="ui-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></symbol>
       <symbol id="ui-drop" viewBox="0 0 24 24"><path d="M12 3c2.5 3.3 6 7.5 6 11a6 6 0 1 1-12 0c0-3.5 3.5-7.7 6-11Z"/></symbol>
       <symbol id="ui-check" viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></symbol>
+      <symbol id="ui-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.3 2.4c-.8.4-.8.9-.8 1.6m0 3.2h.01"/></symbol>
     </defs>
   </svg>
   <div class="field-help" id="field-help" role="tooltip" hidden></div>
@@ -718,14 +721,14 @@
           </div>
           <form id="trip-form" class="form">
           <div class="mode" aria-label="Where to get the trip stops">
-            <button type="button" data-mode="link" aria-label="Maps link" aria-pressed="false" data-icon="link" data-tip="Google Maps link"></button>
-            <button type="button" data-mode="manual" aria-label="Enter places" aria-pressed="true" data-icon="pin" data-tip></button>
+            <button type="button" data-mode="link" aria-pressed="false"><span data-icon="link"></span>Maps link</button>
+            <button type="button" data-mode="manual" aria-label="Enter places" aria-pressed="true"><span data-icon="pin"></span>Places</button>
           </div>
           <div id="from-link" class="group" hidden>
             <div class="input-action">
               <div class="icon-field">
-                <button class="info-icon" type="button" aria-label="Help with Google Maps links" data-icon="link" data-tip="In Google Maps, tap Share and copy the link. Paste it here, then tap the arrow." data-tip-click></button>
-                <input id="maps-link" aria-label="Google Maps link" type="url" inputmode="url" maxlength="8192" placeholder="Paste link" autocomplete="off" disabled>
+                <button class="info-icon" type="button" aria-label="Help with Google Maps links" data-icon="help" data-tip="In Google Maps, tap Share and copy the link. Paste it here, then tap the arrow." data-tip-click></button>
+                <input id="maps-link" aria-label="Google Maps link" type="url" inputmode="url" maxlength="8192" placeholder="Paste Google Maps link" autocomplete="off" disabled>
               </div>
               <button type="button" class="icon-button primary" id="import-link" aria-label="Use Maps link" data-tip data-icon="arrow"></button>
             </div>
@@ -763,17 +766,17 @@
             <small class="small" id="vehicle-source"></small>
           </div>
           <div class="pump-price">
+            <label class="field-label" for="price">Gas price</label>
             <div class="input-action price-row">
-              <button class="icon-button" id="toggle-price-lookup" type="button" aria-label="Look up gas prices" aria-expanded="false" aria-controls="price-lookup-panel" data-tip data-icon="plus"></button>
-              <button class="info-icon" type="button" aria-label="Gas price help" data-icon="fuel" data-tip="Gas price per liter. Tap plus to look up local gas and diesel prices." data-tip-click></button>
+              <button class="icon-button" id="toggle-price-lookup" type="button" aria-label="Look up gas prices" aria-expanded="false" aria-controls="price-lookup-panel" data-tip="Look up local gas and diesel prices" data-icon="plus"></button>
               <span class="price-field"><input id="price" aria-label="Gas price in pesos per liter" aria-describedby="pump-price-note" type="number" inputmode="decimal" min=".01" max="9999" step=".01" placeholder="0.00"><span aria-hidden="true">₱/L</span></span>
             </div>
             <p class="small inline-note" id="pump-price-note" role="status"></p>
             <div class="pricing" id="price-lookup-panel" hidden>
               <div class="group">
                 <div class="split">
-                  <div class="icon-field"><button class="info-icon" type="button" aria-label="Fuel price area help" data-icon="pin" data-tip="Choose your refueling area" data-tip-click></button><select id="fuel-area" aria-label="Refueling area"><option value="">Area</option></select></div>
-                  <div class="icon-field"><button class="info-icon" type="button" aria-label="Fuel type help" data-icon="drop" data-tip="Choose your fuel type" data-tip-click></button><select id="fuel-grade" aria-label="Fuel type"></select></div>
+                  <div><label class="field-label" for="fuel-area">Area</label><select id="fuel-area" aria-label="Refueling area"><option value="">Choose area</option></select></div>
+                  <div><label class="field-label" for="fuel-grade">Fuel</label><select id="fuel-grade" aria-label="Fuel type"></select></div>
                 </div>
                 <p class="small" id="doe-status" role="status"></p>
                 <div class="price-lookup-footer">
@@ -786,16 +789,16 @@
             </div>
           </div>
           <hr class="fields-divider">
-          <button class="icon-button" id="toggle-trip-settings" type="button" aria-label="Trip options" aria-expanded="false" aria-controls="trip-settings" data-icon="options" data-tip="Trip options · people, bags, A/C and tolls"></button>
+          <button class="icon-button action-label" id="toggle-trip-settings" type="button" aria-expanded="false" aria-controls="trip-settings"><span data-icon="options"></span>Trip options</button>
           <div class="trip-settings" id="trip-settings" hidden>
             <div class="group">
               <div class="split">
-                <div class="icon-field"><button class="info-icon" type="button" aria-label="People help" data-icon="people" data-tip="People, including the driver" data-tip-click></button><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
-                <div class="icon-field"><button class="info-icon" type="button" aria-label="Bags help" data-icon="bag" data-tip="Bags and luggage" data-tip-click></button><select id="luggage" aria-label="Luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></div>
+                <div><label class="field-label" for="passengers" data-tip="People, including the driver">People</label><select id="passengers" aria-label="People including driver"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+                <div><label class="field-label" for="luggage">Bags</label><select id="luggage" aria-label="Luggage"><option value="0">None</option><option value="20">A few bags</option><option value="60">Several suitcases</option></select></div>
               </div>
               <div class="section-tools">
-                <label class="symbol-toggle" data-tip="Air conditioning"><input class="sr-only" type="checkbox" id="ac" aria-label="A/C" checked><span data-icon="ac"></span></label>
-                <label class="symbol-toggle" data-tip="Avoid tolls"><input class="sr-only" type="checkbox" id="avoid" aria-label="Avoid tolls"><span data-icon="toll"></span></label>
+                <label class="symbol-toggle action-label"><input class="sr-only" type="checkbox" id="ac" aria-label="A/C" checked><span data-icon="ac"></span>A/C</label>
+                <label class="symbol-toggle action-label"><input class="sr-only" type="checkbox" id="avoid" aria-label="Avoid tolls"><span data-icon="toll"></span>Avoid tolls</label>
                 <button class="icon-button" type="button" id="toggle-load" aria-label="Optional total weight" aria-expanded="false" aria-controls="load-entry" data-icon="weight" data-tip="Optional total weight of people and bags"></button>
               </div>
               <div class="icon-field" id="load-entry" hidden>
@@ -811,7 +814,7 @@
             <label id="time-field" hidden><span class="sr-only">Date and time in the Philippines</span><input id="departure" type="datetime-local"></label>
           </div>
           <div class="panel-actions">
-            <button class="btn primary" id="calculate" type="submit" aria-label="Calculate routes" data-icon="calculate" data-tip></button>
+            <button class="btn primary action-label" id="calculate" type="submit"><span data-icon="calculate"></span>Calculate routes</button>
             <p id="status" class="form-status" role="status"></p>
           </div>
           </form>
@@ -841,10 +844,10 @@
           <section id="results" aria-labelledby="result-title" hidden>
             <h2 id="result-title" tabindex="-1">Trip estimate</h2>
             <dl id="metrics" class="summary" aria-label="Selected route figures">
-              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Estimated fuel cost" data-icon="cost" data-tip data-tip-click></button></dt><dd id="fuel-cost"></dd></div>
-              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Fuel needed" data-icon="fuel" data-tip data-tip-click></button></dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
-              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Drive time" data-icon="clock" data-tip data-tip-click></button></dt><dd><span id="drive-time"></span></dd></div>
-              <div><dt><button class="info-icon metric-icon" type="button" aria-label="Distance" data-icon="route" data-tip data-tip-click></button></dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
+              <div><dt><span data-icon="cost"></span>Fuel cost</dt><dd id="fuel-cost"></dd></div>
+              <div><dt><span data-icon="fuel"></span>Fuel needed</dt><dd><span id="fuel-needed"></span> <span class="unit">L</span></dd></div>
+              <div><dt><span data-icon="clock"></span>Drive time</dt><dd><span id="drive-time"></span></dd></div>
+              <div><dt><span data-icon="route"></span>Distance</dt><dd><span id="distance"></span> <span class="unit">km</span></dd></div>
             </dl>
             <div class="result-meta">
               <p class="small" id="estimate-price"></p>
@@ -853,7 +856,7 @@
             <p class="small" id="estimate-caveats" hidden></p>
             <p class="small" id="feedback-confirmation" role="status" hidden></p>
             <section class="price-rating" id="price-rating" aria-labelledby="price-rating-title" hidden>
-              <strong class="sr-only" id="price-rating-title">Fuel cost look right?</strong>
+              <strong id="price-rating-title">Was the cost right?</strong>
               <div class="price-rating-line">
                 <div class="price-rating-actions" id="price-rating-votes">
                   <button class="icon-button" type="button" id="price-rating-up" aria-label="Yes, fuel cost looks right" data-tip="Fuel cost looks right" data-icon="up"></button>
@@ -865,8 +868,8 @@
               <div id="price-rating-direction" hidden>
                 <p class="sr-only" id="price-rating-direction-title">Compared with what you paid</p>
                 <div class="price-rating-actions" role="group" aria-labelledby="price-rating-direction-title">
-                  <button class="icon-button" type="button" data-price-direction="estimate_low" aria-label="Estimate was too low" data-tip data-icon="lower"></button>
-                  <button class="icon-button" type="button" data-price-direction="estimate_high" aria-label="Estimate was too high" data-tip data-icon="higher"></button>
+                  <button class="icon-button action-label" type="button" data-price-direction="estimate_low" aria-label="Estimate was too low"><span data-icon="lower"></span>Too low</button>
+                  <button class="icon-button action-label" type="button" data-price-direction="estimate_high" aria-label="Estimate was too high"><span data-icon="higher"></span>Too high</button>
                 </div>
               </div>
               <p class="small" id="price-rating-status" role="status"></p>
@@ -876,7 +879,7 @@
               </div>
             </section>
             <div class="section-tools lower-actions">
-              <button class="icon-button" type="button" id="toggle-route-choices" aria-label="Compare routes" aria-expanded="false" aria-controls="route-compare-panel" data-tip="Compare routes by time, fuel and cost" data-icon="route"></button>
+              <button class="icon-button action-label" type="button" id="toggle-route-choices" aria-expanded="false" aria-controls="route-compare-panel"><span data-icon="route"></span>Compare routes</button>
               <button class="icon-button" type="button" id="log" aria-label="Log fuel used" data-tip data-icon="fuel"></button>
               <button class="icon-button" type="button" id="toggle-toll" aria-label="Add tolls" aria-expanded="false" aria-controls="toll-entry" data-tip data-icon="toll"></button>
               <button class="icon-button" type="button" id="toggle-estimate-details" aria-label="Estimate details" aria-expanded="false" aria-controls="estimate-detail-panel" data-tip data-icon="chart"></button>
@@ -884,10 +887,7 @@
             </div>
             <div id="route-compare-panel" hidden>
               <div class="route-columns">
-                <button class="info-icon metric-icon" type="button" aria-label="Route number" data-tip data-tip-click data-icon="route"></button>
-                <button class="info-icon metric-icon" type="button" aria-label="Drive time" data-tip data-tip-click data-icon="clock"></button>
-                <button class="info-icon metric-icon" type="button" aria-label="Fuel needed" data-tip data-tip-click data-icon="fuel"></button>
-                <button class="info-icon metric-icon" type="button" aria-label="Fuel cost" data-tip data-tip-click data-icon="cost"></button>
+                <span>Route</span><span>Time</span><span>Fuel</span><span>Cost</span>
               </div>
               <div id="route-choices" aria-label="Choose a route"></div>
             </div>
@@ -1878,7 +1878,7 @@ function applyFuelReport(data) {
     option.value = area;
     return option;
   });
-  $('fuel-area').replaceChildren(new Option('Area',''),...options);
+  $('fuel-area').replaceChildren(new Option('Choose area',''),...options);
   if (options.some(option => option.value === previous)) $('fuel-area').value = previous;
   if (automaticArea) matchFuelArea(pins.origin);
   else renderFuelPrice();
@@ -3048,6 +3048,7 @@ function renderPriceRating() {
   if (!visible) return;
   const canVote = !rating.payload;
   $('price-rating-votes').hidden = !canVote;
+  $('price-rating-title').classList.toggle('sr-only',!canVote);
   $('price-rating-disclosure').hidden = !canVote;
   $('price-rating-direction').hidden = !canVote || !rating.expanded;
   $('price-rating-down').setAttribute('aria-expanded',String(canVote && Boolean(rating.expanded)));

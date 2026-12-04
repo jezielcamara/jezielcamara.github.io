@@ -184,7 +184,7 @@ test('only a successful live calculation offers an optional fuel-cost vote', asy
     votes.push(route.request().postDataJSON());
     return route.fulfill({ json:{ok:true} });
   } });
-  const rating = page.getByRole('region',{name:'Fuel cost look right?'});
+  const rating = page.getByRole('region',{name:'Was the cost right?'});
   await expect(rating).toBeHidden();
   await importTrip(page);
   await page.locator('#price').fill('85.25');
@@ -224,7 +224,7 @@ test('a negative vote waits for a comparison and can retry with the same data', 
   await page.getByRole('button',{name:'Use this car'}).click();
   await page.locator('#price').fill('71.50');
   await page.getByRole('button',{name:'Calculate routes',exact:true}).click();
-  const rating = page.getByRole('region',{name:'Fuel cost look right?'});
+  const rating = page.getByRole('region',{name:'Was the cost right?'});
   const down = rating.getByRole('button',{name:'No, fuel cost looks off',exact:true});
   await down.click();
   await expect(down).toHaveAttribute('aria-expanded','true');
@@ -250,8 +250,10 @@ test('help and the compact planner disclosures are available without extra copy'
   const tooltip = page.getByRole('tooltip');
   await expect(link).toBeVisible();
   await expect(send).toBeVisible();
-  await expect(linkMode).toHaveText('');
+  await expect(linkMode).toHaveText('Maps link');
   await expect(send).toHaveText('');
+  await expect(page.locator('label[for="price"]')).toHaveText('Gas price');
+  await expect(page.getByRole('button',{name:'Calculate routes',exact:true})).toHaveText('Calculate routes');
   const [fieldBox,sendBox] = await Promise.all([link.boundingBox(),send.boundingBox()]);
   expect(sendBox.width).toBeGreaterThanOrEqual(44);
   expect(sendBox.x).toBeGreaterThanOrEqual(fieldBox.x + fieldBox.width);
@@ -278,7 +280,7 @@ test('help and the compact planner disclosures are available without extra copy'
   await expect(page.getByRole('button',{name:'Try an example'})).toHaveCount(0);
   const options = page.getByRole('button',{name:'Trip options',exact:true});
   await expect(options).toHaveAttribute('aria-expanded','false');
-  await expect(options).toHaveText('');
+  await expect(options).toHaveText('Trip options');
   await options.click();
   await expect(page.getByLabel('People including driver')).toBeVisible();
   await expect(page.getByLabel('A/C',{exact:true})).toBeChecked();
@@ -302,7 +304,9 @@ test('a compact route comparison can select another route and still show the bre
   const compare = page.getByRole('button',{name:'Compare routes'});
   await expect(compare).toHaveAttribute('aria-expanded','false');
   await compare.click();
-  await expect(compare).toHaveText('');
+  await expect(compare).toHaveText('Compare routes');
+  await expect(page.locator('#metrics dt')).toHaveText(['Fuel cost','Fuel needed','Drive time','Distance']);
+  await expect(page.locator('.route-columns')).toHaveText('RouteTimeFuelCost');
   await expect(page.locator('#pick-0')).toHaveAccessibleName(/Fastest/);
   await expect(page.locator('#pick-0')).not.toContainText('Fastest');
   await expect(page.locator('#pick-0')).toHaveAttribute('aria-pressed','true');
